@@ -1,0 +1,202 @@
+{
+  "_meta": {
+    "sport": "golf",
+    "club": "driver",
+    "sources": [
+      "McLean J (1992) Widen the gap. Golf Magazine.",
+      "Burden AM & Grimshaw PN (1994) Joint angles during the golf swing. J Sports Sci 12:521-531.",
+      "Hume PA et al. (2005) The role of biomechanics in maximising distance and accuracy in golf. Sports Med 35(5):429-449.",
+      "Cochran A & Stobbs J (1968) The Search for the Perfect Swing. Lippincott.",
+      "Doan BK et al. (2006) Relationship of core strength to spine kinematics in golf. JSCR.",
+      "Sinclair J et al. (2014) Three-dimensional kinematic differences between the driver, 6 iron and 9 iron golf clubs. J Athl Enhancement 3:3.",
+      "Myers J et al. (2008) The role of upper torso and pelvis rotation in driving performance during the golf swing. J Sports Sci 26(2):181-188.",
+      "Meister DW et al. (2011) Rotational biomechanics of the elite golf swing: benchmarks for amateurs. J Appl Biomech 27:242-251.",
+      "Yamamoto K et al. (2023) Single-camera markerless 2D analysis of forward tilt and club trajectory. Front Sports Act Living 5:1272038."
+    ],
+    "note": "All angular values from 3D motion capture studies on PGA Tour / elite amateur players. 2D video measurement will show compressed ranges; treat as directional, not absolute."
+  },
+  "metrics": {
+    "spine_tilt_address": {
+      "avg": 25.95,
+      "range": [
+        19.0,
+        33.4
+      ],
+      "unit": "degrees",
+      "description": "Forward trunk tilt at address (hip-to-shoulder forward lean from vertical)",
+      "goal_priority": {
+        "distance": "high",
+        "consistency": "medium",
+        "shape": "medium",
+        "full": "high"
+      },
+      "note": "Pros (driver, down-the-line, n=422) measured with our pipeline: median 25.95°, p10–p90 19.0–33.4°. Driver most upright, irons more tilted — same order as Sinclair 2014.",
+      "verified": true,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 422,
+        "percentiles": {
+          "p10": 19.0,
+          "p50": 25.95,
+          "p90": 33.4
+        },
+        "rule": "p10–p90"
+      },
+      "pro_dist": {
+        "n": 422,
+        "p5": 16.41,
+        "p10": 19.01,
+        "p25": 22.23,
+        "p50": 25.95,
+        "p75": 29.08,
+        "p90": 33.39,
+        "p95": 35.29,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "x_factor": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "knee_flex_address": {
+      "avg": 18.8,
+      "range": [
+        9.9,
+        27.0
+      ],
+      "unit": "degrees",
+      "description": "Bilateral knee flexion angle at address",
+      "goal_priority": {
+        "distance": "medium",
+        "consistency": "high",
+        "shape": "medium",
+        "full": "medium"
+      },
+      "note": "Pros (driver, down-the-line, n=421) measured with our pipeline: median 18.8°, p10–p90 9.9–27.0°. ",
+      "verified": true,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 421,
+        "percentiles": {
+          "p10": 9.9,
+          "p50": 18.8,
+          "p90": 27.0
+        },
+        "rule": "p10–p90"
+      },
+      "pro_dist": {
+        "n": 421,
+        "p5": 8.0,
+        "p10": 9.9,
+        "p25": 14.0,
+        "p50": 18.8,
+        "p75": 22.8,
+        "p90": 27.0,
+        "p95": 31.0,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "shoulder_arc": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "hip_arc": {
+      "avg": 192.0,
+      "range": [
+        170.0,
+        215.0
+      ],
+      "unit": "degrees",
+      "description": "Total hip rotation arc from address to finish",
+      "goal_priority": {
+        "distance": "high",
+        "consistency": "medium",
+        "shape": "medium",
+        "full": "high"
+      }
+    },
+    "posture_retention": {
+      "pro_dist": {
+        "n": 422,
+        "p5": -13.68,
+        "p10": -10.99,
+        "p25": -7.1,
+        "p50": -2.9,
+        "p75": 1.68,
+        "p90": 6.79,
+        "p95": 9.19,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "posture_stability": {
+      "pro_dist": {
+        "n": 417,
+        "p5": 1.5,
+        "p10": 1.7,
+        "p25": 2.1,
+        "p50": 2.7,
+        "p75": 3.7,
+        "p90": 5.4,
+        "p95": 6.72,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "early_extension": {
+      "pro_dist": {
+        "n": 422,
+        "p5": -5.2,
+        "p10": -3.0,
+        "p25": -0.67,
+        "p50": 2.0,
+        "p75": 4.57,
+        "p90": 7.19,
+        "p95": 8.79,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "transition_hand_path": {
+      "pro_dist": {
+        "n": 399,
+        "p5": -26.67,
+        "p10": -21.9,
+        "p25": -7.75,
+        "p50": 4.0,
+        "p75": 19.4,
+        "p90": 33.84,
+        "p95": 40.29,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    }
+  },
+  "coaching_cues": {
+    "distance": [
+      "Maximize hip-shoulder separation — coil the torso against a stable lower body",
+      "Full shoulder turn: left shoulder under chin at the top"
+    ],
+    "consistency": [
+      "Spine tilt and knee flex set up a repeatable swing path",
+      "Same setup = same swing plane"
+    ],
+    "shape": [
+      "Shoulder plane at address dictates swing direction",
+      "Steeper shoulder turn = more in-to-out path"
+    ],
+    "full": [
+      "Evaluate all 5 metrics against pro ranges"
+    ]
+  }
+}

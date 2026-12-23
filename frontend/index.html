@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pure Motion — Swing Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Martian+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   PURE MOTION — "range card + motion-capture lab"
+   Paper scorecard, plotting grid, stroboscopic swing traces.
+   Ink for structure, fairway green for good, tracer orange for attention.
+   ===================================================================== */
+:root {
+  --paper:     #EFEBE1;
+  --paper-2:   #E6E0D2;
+  --paper-3:   #DAD3C2;
+  --ink:       #121614;
+  --ink-2:     #3D4541;
+  --ink-3:     #6B736E;
+  --rule:      rgba(18, 22, 20, .14);
+  --rule-2:    rgba(18, 22, 20, .07);
+  --pitch:     #0F2219;          /* dark fairway, for the score slab */
+  --turf:      #1E6B43;          /* good / in range */
+  --turf-soft: rgba(30, 107, 67, .14);
+  --tracer:    #FF5B1F;          /* ball-flight tracer: attention, the one accent */
+  --tracer-soft: rgba(255, 91, 31, .13);
+  --ochre:     #C98A12;          /* near the range */
+  --ochre-soft: rgba(201, 138, 18, .15);
+
+  --f-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --f-body:    'Schibsted Grotesk', 'Helvetica Neue', sans-serif;
+  --f-mono:    'Martian Mono', ui-monospace, monospace;
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --wrap: 1120px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--f-body);
+  color: var(--ink);
+  background-color: var(--paper);
+  /* plotting paper: minor grid, major grid, warm light from the upper left */
+  background-image:
+    radial-gradient(120% 90% at 10% 0%, rgba(255,255,255,.55), transparent 60%),
+    linear-gradient(var(--rule-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule-2) 1px, transparent 1px),
+    linear-gradient(rgba(18,22,20,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(18,22,20,.045) 1px, transparent 1px);
+  background-size: auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+  min-height: 100vh;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+/* paper grain */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0 0.08  0 0 0 .18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+.hidden { display: none !important; }
+
+/* ---------- background strobe: a swing photographed with a multi-flash ---------- */
+.bg-strobe { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.bg-strobe line { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; opacity: 0; animation: flash .5s var(--ease) forwards; }
+.bg-strobe .trace { fill: none; stroke: var(--tracer); stroke-width: 2.5; stroke-dasharray: 2200; stroke-dashoffset: 2200; opacity: .55;
+  animation: draw 2.4s var(--ease) .3s forwards; }
+.bg-strobe .ball { fill: var(--paper); stroke: var(--ink); stroke-width: 2; opacity: .5; }
+@keyframes flash { to { opacity: var(--o, .06); } }
+@keyframes draw  { to { stroke-dashoffset: 0; } }
+
+#app { position: relative; z-index: 1; }
+
+/* ---------- top bar ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 24px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+}
+.mark { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.mark svg { width: 40px; height: 40px; flex: none; }
+.mark-word { font-family: var(--f-display); font-weight: 900; font-size: 26px; line-height: .82; letter-spacing: .02em; text-transform: uppercase; }
+.mark-word span { display: block; color: var(--tracer); }
+.crumb {
+  flex: 1; min-width: 0;
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.crumb b { color: var(--ink); font-weight: 500; }
+.crumb i { font-style: normal; color: var(--tracer); padding: 0 8px; }
+.btn-demo {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 9px 14px; border: 1.5px solid var(--ink); border-radius: 2px;
+  transition: background .2s, color .2s;
+}
+.btn-demo:hover { background: var(--ink); color: var(--paper); }
+.bar-btns { display: flex; gap: 8px; flex: none; }
+@media (max-width: 560px) { .bar-btns .hide-sm { display: none; } }
+@media (max-width: 420px) { .btn-demo { padding: 8px 9px; letter-spacing: .04em; } }
+
+/* ---------- step ruler: where you are in the flow, as a measuring tape ---------- */
+.ruler { max-width: var(--wrap); margin: 28px auto 0; padding: 0 clamp(16px, 4vw, 40px); }
+.ruler-track { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 2px solid var(--ink); }
+.ruler-track::before {   /* minor ticks */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 24px);
+  opacity: .45;
+}
+.ruler-stop { position: relative; padding-top: 14px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.ruler-stop::before { content: ""; position: absolute; left: 0; top: -2px; width: 2px; height: 14px; background: var(--ink); }
+.ruler-stop.off { opacity: .35; }
+.ruler-stop.done { color: var(--ink); }
+.ruler-stop.now { color: var(--tracer); font-weight: 600; }
+.ruler-stop.now::after { content: ""; position: absolute; left: -5px; top: -8px; width: 12px; height: 12px; border-radius: 50%; background: var(--tracer); box-shadow: 0 0 0 4px var(--tracer-soft); }
+.ruler-stop span { display: block; color: var(--ink-3); font-weight: 400; }
+
+/* ---------- layout + type ---------- */
+.main { max-width: var(--wrap); margin: 0 auto; padding: 36px clamp(16px, 4vw, 40px) 96px; }
+.kicker { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+.kicker em { font-style: normal; color: var(--tracer); }
+.h-giant { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; line-height: .86; letter-spacing: -.005em; font-size: clamp(64px, 11vw, 148px); }
+.h-giant .out { color: transparent; -webkit-text-stroke: 2px var(--ink); }
+.h-big { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; line-height: .9; font-size: clamp(44px, 7vw, 84px); }
+.lede { max-width: 560px; font-size: 18px; color: var(--ink-2); margin-top: 20px; }
+.back {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px;
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
+}
+.back:hover { color: var(--tracer); }
+
+/* staggered entrance: every .rise inside a newly shown screen plays once */
+.rise { opacity: 0; transform: translateY(18px); animation: rise .7s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* ---------- 1 · sport rows (a results board, not tiles) ---------- */
+.sport-list { margin-top: 56px; border-top: 2px solid var(--ink); }
+.sport-row {
+  position: relative; width: 100%; text-align: left;
+  display: grid; grid-template-columns: 64px minmax(0, 1.1fr) minmax(0, 1fr) 220px 40px; align-items: center; gap: 20px;
+  padding: 22px 8px; border-bottom: 1px solid var(--rule);
+  transition: background .35s var(--ease), color .35s var(--ease), padding .35s var(--ease);
+}
+.sport-row .idx { font-family: var(--f-mono); font-size: 13px; color: var(--ink-3); }
+.sport-row .name { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(44px, 6vw, 72px); line-height: .9; }
+.sport-row .desc { color: var(--ink-2); font-size: 15px; }
+.sport-row .tags { display: block; margin-top: 8px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sport-row svg.trace { width: 100%; height: 64px; overflow: visible; }
+.sport-row svg.trace path, .sport-row svg.trace line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; transition: stroke .35s; }
+.sport-row svg.trace .ghost { opacity: .22; }
+.sport-row svg.trace .arc { stroke: var(--tracer); stroke-dasharray: 360; stroke-dashoffset: 360; transition: stroke-dashoffset .9s var(--ease); }
+.sport-row svg.trace circle { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.sport-row .go { font-size: 26px; transition: transform .35s var(--ease); }
+.sport-row:hover, .sport-row:focus-visible { background: var(--ink); color: var(--paper); padding-left: 22px; outline: none; }
+.sport-row:hover .idx, .sport-row:hover .desc, .sport-row:hover .tags { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+.sport-row:hover svg.trace path, .sport-row:hover svg.trace line { stroke: var(--paper); }
+.sport-row:hover svg.trace .arc { stroke: var(--tracer); stroke-dashoffset: 0; }
+.sport-row:hover svg.trace circle { fill: var(--tracer); stroke: var(--tracer); }
+.sport-row:hover .go { transform: translateX(8px); color: var(--tracer); }
+.demo-line { margin-top: 28px; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
+.demo-line button { color: var(--ink); border-bottom: 1.5px solid var(--tracer); padding-bottom: 2px; letter-spacing: .06em; }
+.demo-line button:hover { color: var(--tracer); }
+
+/* ---------- 2 · the bag, as a bar chart of club length ---------- */
+.bag { margin-top: 48px; display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(10px, 2vw, 28px); align-items: end; height: 420px; border-bottom: 2px solid var(--ink); position: relative; }
+.bag::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 7px; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 24px); opacity: .45; }
+.club { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
+.club .len { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); margin-bottom: 8px; }
+.club .shaft { position: relative; height: var(--h); width: 100%; transform-origin: bottom; animation: grow .9s var(--ease) both; animation-delay: calc(var(--d) * 90ms + 150ms); }
+.club .shaft::before { content: ""; position: absolute; left: 0; bottom: 0; width: 10px; height: 100%; background: var(--ink); }  /* the shaft */
+.club .shaft::after  { content: ""; position: absolute; left: 0; top: -6px; width: 42px; height: 18px; border-radius: 3px 9px 9px 3px; background: var(--ink); transition: background .25s; } /* the head */
+.club .shaft .grip { position: absolute; left: 0; bottom: 0; width: 10px; height: 26%; background: repeating-linear-gradient(0deg, var(--ink-2) 0 3px, var(--ink) 3px 6px); }
+.club .lbl { position: absolute; left: 22px; bottom: 10px; right: 0; }
+.club .lbl b { display: block; font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(26px, 3vw, 40px); line-height: .9; }
+.club .lbl small { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); max-width: 170px; }
+.club:hover .shaft::after, .club:focus-visible .shaft::after { background: var(--tracer); }
+.club:hover .lbl b { color: var(--tracer); }
+.club:focus-visible { outline: none; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ---------- 3 · goals: a game plan ---------- */
+.plan { margin-top: 44px; border-top: 2px solid var(--ink); counter-reset: plan; }
+.plan-row {
+  width: 100%; text-align: left; display: grid; grid-template-columns: 84px minmax(0, 1fr) 44px; gap: 18px; align-items: center;
+  padding: 22px 6px; border-bottom: 1px solid var(--rule); transition: background .25s;
+}
+.plan-row .n { font-family: var(--f-display); font-weight: 800; font-size: 52px; line-height: 1; color: var(--paper-3); -webkit-text-stroke: 1.5px var(--ink-3); }
+.plan-row h4 { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 34px; line-height: 1; }
+.plan-row p { color: var(--ink-2); margin-top: 6px; max-width: 640px; }
+.plan-row .tick { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); justify-self: end; position: relative; transition: background .2s, border-color .2s; }
+.plan-row:hover { background: color-mix(in srgb, var(--paper-2) 75%, transparent); }
+.plan-row:hover .n { color: var(--tracer); -webkit-text-stroke-color: var(--tracer); }
+.plan-row.selected .tick { background: var(--tracer); border-color: var(--tracer); }
+.plan-row.selected .tick::after { content: ""; position: absolute; left: 9px; top: 4px; width: 7px; height: 13px; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+
+/* ---------- 4 · upload: a viewfinder ---------- */
+.upload { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); }
+.finder {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  min-height: 380px; padding: 40px 24px; cursor: pointer;
+  background:
+    linear-gradient(var(--rule-2) 1px, transparent 1px) 0 0 / 100% 33.33%,
+    linear-gradient(90deg, var(--rule-2) 1px, transparent 1px) 0 0 / 33.33% 100%,
+    color-mix(in srgb, var(--paper-2) 70%, transparent);
+  transition: background-color .25s;
+}
+.finder input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.finder .c { position: absolute; width: 34px; height: 34px; border: 3px solid var(--ink); }
+.finder .c1 { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.finder .c2 { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.finder .c3 { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.finder .c4 { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.finder .rec { position: absolute; left: 18px; top: 16px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; display: flex; align-items: center; gap: 8px; }
+.finder .rec::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tracer); animation: blink 1.6s steps(1) infinite; }
+.finder .fps { position: absolute; right: 18px; top: 16px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; color: var(--ink-3); }
+@keyframes blink { 50% { opacity: .15; } }
+.finder h3 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(38px, 5vw, 56px); line-height: .9; }
+.finder p { margin-top: 10px; color: var(--ink-2); }
+.finder small { margin-top: 14px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.finder.drag-over { background-color: var(--tracer-soft); }
+.finder.drag-over .c { border-color: var(--tracer); }
+.clip { display: none; margin-top: 14px; padding: 14px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); align-items: center; gap: 16px; }
+.clip.visible { display: flex; }
+.clip .film { width: 52px; height: 34px; flex: none; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 13px) top / 100% 5px no-repeat, repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 13px) bottom / 100% 5px no-repeat, var(--ink-2); }
+.clip .meta { flex: 1; min-width: 0; }
+.clip .meta div:first-child { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip .meta div:last-child { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); }
+.clip button { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.clip button:hover { color: var(--tracer); }
+
+.finders { display: grid; grid-template-columns: repeat(var(--slots, 1), minmax(0, 1fr)); gap: 18px; }
+.finders.two .finder { min-height: 330px; padding: 40px 16px; }
+.finders.two .finder h3 { font-size: clamp(28px, 3vw, 36px); }
+.slot-tag span { text-align: right; max-width: 55%; }
+.slot-tag { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.slot-tag b { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 24px; line-height: 1; }
+.slot-tag span { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.finder.has-file { background-color: var(--turf-soft); }
+.finder.has-file .c { border-color: var(--turf); }
+.finder svg.angle { width: 96px; height: 64px; margin-bottom: 12px; }
+.both-hint { margin-top: 12px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); }
+.both-hint b { color: var(--tracer); font-weight: 500; }
+.legend { display: grid; gap: 0; margin-bottom: 30px; }
+.legend div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--rule); }
+.legend strong { display: block; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 22px; line-height: 1; }
+.legend span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.fps-pick { margin: 0 0 30px; }
+.fps-pick p { font-size: 13px; color: var(--ink-2); margin: 6px 0 10px; }
+.fps-row { display: flex; flex-wrap: wrap; border: 1px solid var(--rule); }
+.fps-row button { flex: 1 1 0; min-width: 64px; padding: 10px 6px; background: none; border: 0; border-right: 1px solid var(--rule); font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.fps-row button:last-child { border-right: 0; }
+.fps-row button.on { background: var(--ink); color: var(--paper); }
+svg.angle .tl { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+svg.angle .ar { fill: var(--ink-3); } svg.angle .pl { fill: var(--ink); }
+svg.angle .cam { fill: var(--tracer); stroke: var(--tracer); stroke-width: 2; } svg.angle .cone { fill: var(--tracer); opacity: .18; }
+.tape + .tape { margin-top: 34px; }
+.swing-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; align-items: center; }
+.swing-pick > span { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-right: 6px; }
+.swing-pick button { font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: 2px; color: var(--ink-2); }
+.swing-pick button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.swing-pick button i { font-style: normal; color: var(--tracer); margin-left: 4px; }
+.cons { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 30px; align-items: start; margin-top: 14px; }
+.cons-score b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 84px; line-height: .85; }
+.cons-score span { font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.cons-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) 44px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.cons-row .nm { font-weight: 600; font-size: 14.5px; min-width: 0; }
+.cons-row .nm small { display: block; font-family: var(--f-mono); font-size: 10.5px; font-weight: 400; color: var(--ink-3); margin-top: 2px; overflow-wrap: anywhere; }
+.cons-bar { position: relative; height: 22px; }
+.cons-bar .rail { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--rule); }
+.cons-bar .pro { position: absolute; top: 4px; width: 2px; height: 14px; background: var(--turf); }
+.cons-bar .you { position: absolute; top: 6px; height: 10px; background: var(--ink); border-radius: 1px; }
+.cons-bar .you.out { background: var(--tracer); }
+.cons-bar .lbl { position: absolute; top: 18px; font-family: var(--f-mono); font-size: 9.5px; color: var(--turf); transform: translateX(-50%); white-space: nowrap; }
+.cons-row .sc { text-align: right; font-family: var(--f-display); font-weight: 900; font-size: 24px; }
+.cons-note { font-size: 13px; color: var(--ink-3); margin-top: 12px; max-width: 760px; }
+.m-swings { font-family: var(--f-mono); font-size: 10.5px; color: var(--ink-3); margin-top: 6px; overflow-wrap: anywhere; }
+.drill-link { display: inline-flex; gap: 6px; align-items: center; margin: 8px 0 0 16px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tracer); border-bottom: 1.5px solid var(--tracer); padding-bottom: 1px; }
+.drill-link:hover { color: var(--ink); border-color: var(--ink); }
+.drill-link:empty { display: none; }
+.tape-label { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--tracer); margin-top: 14px; }
+.side h4 { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.angles { display: grid; gap: 0; margin-bottom: 30px; }
+.view-btn { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center; text-align: left; padding: 12px 4px; border-bottom: 1px solid var(--rule); transition: background .2s; }
+.view-btn svg { width: 76px; height: 52px; }
+.view-btn svg .tl { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; }
+.view-btn svg .ar { fill: var(--ink-3); }
+.view-btn svg .pl { fill: var(--ink); }
+.view-btn svg .cam { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.view-btn svg .cone { fill: var(--ink); opacity: .08; }
+.view-btn strong { display: block; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 22px; line-height: 1; }
+.view-btn span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.view-btn:hover { background: color-mix(in srgb, var(--paper-2) 70%, transparent); }
+.view-btn.selected strong { color: var(--tracer); }
+.view-btn.selected svg .cam { fill: var(--tracer); stroke: var(--tracer); }
+.view-btn.selected svg .cone { fill: var(--tracer); opacity: .2; }
+.checklist { list-style: none; counter-reset: c; }
+.checklist li { counter-increment: c; display: grid; grid-template-columns: 34px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.checklist li::before { content: counter(c, decimal-leading-zero); font-family: var(--f-mono); font-size: 11px; color: var(--tracer); padding-top: 3px; }
+.go-row { margin-top: 36px; display: flex; justify-content: flex-end; }
+.btn-go {
+  position: relative; display: inline-flex; align-items: center; gap: 18px; padding: 20px 28px 20px 30px;
+  background: var(--ink); color: var(--paper); border-radius: 2px;
+  font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 28px; letter-spacing: .02em; line-height: 1;
+  transition: background .25s, transform .25s var(--ease);
+}
+.btn-go .arw { display: inline-block; width: 36px; height: 2px; background: var(--tracer); position: relative; transition: width .3s var(--ease); }
+.btn-go .arw::after { content: ""; position: absolute; right: -1px; top: -5px; width: 10px; height: 10px; border-top: 2px solid var(--tracer); border-right: 2px solid var(--tracer); transform: rotate(45deg); }
+.btn-go:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-go:hover:not(:disabled) .arw { width: 52px; }
+.btn-go:disabled { background: var(--paper-3); color: var(--ink-3); cursor: not-allowed; }
+.btn-go:disabled .arw { background: var(--ink-3); }
+.btn-go:disabled .arw::after { border-color: var(--ink-3); }
+
+/* ---------- 5 · processing: strobe + counter ---------- */
+.proc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; min-height: 60vh; }
+.proc-strobe { width: 100%; max-width: 440px; aspect-ratio: 1; justify-self: center; }
+.proc-strobe .pivot { fill: var(--ink); }
+.proc-strobe .club-line { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; transform-origin: 200px 170px; animation: swing 1.8s cubic-bezier(.55,.05,.4,1) infinite alternate; }
+.proc-strobe .club-line.g1 { opacity: .35; animation-delay: -.08s; }
+.proc-strobe .club-line.g2 { opacity: .18; animation-delay: -.16s; }
+.proc-strobe .club-line.g3 { opacity: .08; animation-delay: -.24s; }
+.proc-strobe .orbit { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 2 7; }
+.proc-strobe .arcpath { fill: none; stroke: var(--tracer); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 60 640; animation: orbit 1.8s linear infinite; }
+@keyframes swing { from { transform: rotate(-120deg); } to { transform: rotate(95deg); } }
+@keyframes orbit { to { stroke-dashoffset: -700; } }
+.pct { font-family: var(--f-display); font-weight: 900; font-size: clamp(110px, 16vw, 200px); line-height: .8; font-variant-numeric: tabular-nums; }
+.pct sup { font-size: .32em; vertical-align: top; margin-left: 6px; color: var(--tracer); }
+.proc-label { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); margin-top: 18px; min-height: 18px; }
+.bar-track { margin-top: 18px; height: 10px; position: relative; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%); border-bottom: 2px solid var(--ink); }
+.bar-fill { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: var(--tracer); transition: width .6s var(--ease); }
+.steps { list-style: none; margin-top: 28px; }
+.proc-step { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-3); transition: color .3s; }
+.proc-step-icon { font-family: var(--f-mono); font-size: 11px; width: 22px; height: 22px; display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; }
+.proc-step.active { color: var(--ink); font-weight: 600; }
+.proc-step.active .proc-step-icon { border-color: var(--tracer); color: var(--tracer); animation: blink 1s steps(1) infinite; }
+.proc-step.done { color: var(--ink-2); }
+.proc-step.done .proc-step-icon { background: var(--turf); border-color: var(--turf); color: var(--paper); }
+
+/* ---------- 6 · results ---------- */
+.slab {
+  position: relative; overflow: hidden; color: var(--paper); background: var(--pitch);
+  margin: 0 calc(-1 * clamp(16px, 4vw, 40px)); padding: clamp(28px, 5vw, 52px) clamp(16px, 4vw, 40px);
+  /* mown stripes + a yardage grid, for the turf */
+  background-image:
+    repeating-linear-gradient(100deg, rgba(255,255,255,.035) 0 64px, transparent 64px 128px),
+    linear-gradient(rgba(239,235,225,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(239,235,225,.06) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+.slab-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.dial { position: relative; width: clamp(240px, 30vw, 320px); }
+.dial-face { position: relative; }
+.dial svg { width: 100%; display: block; overflow: visible; }
+.dial .tk { stroke: rgba(239,235,225,.45); stroke-width: 1.5; }
+.dial .tk.maj { stroke: rgba(239,235,225,.9); stroke-width: 2.5; }
+.dial .band { fill: none; stroke-width: 14; }
+.dial .needle { transform-origin: 160px 160px; transition: transform 1.6s cubic-bezier(.3,1.4,.4,1); }
+.dial .needle line { stroke: var(--tracer); stroke-width: 4; stroke-linecap: round; }
+.dial .needle circle { fill: var(--tracer); }
+.dial-num { position: absolute; left: 0; right: 0; bottom: -6px; text-align: center; font-family: var(--f-display); font-weight: 900; font-size: clamp(84px, 11vw, 120px); line-height: .8; font-variant-numeric: tabular-nums; }
+.dial-num small { font-family: var(--f-mono); font-size: 13px; font-weight: 400; color: rgba(239,235,225,.6); margin-left: 4px; }
+.dial-cap { margin-top: 18px; text-align: center; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(239,235,225,.65); }
+.slab .kicker { color: rgba(239,235,225,.6); }
+.slab .kicker em { color: var(--tracer); }
+.verdict { font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(34px, 4.6vw, 58px); line-height: .95; }
+.verdict-sub { margin-top: 16px; max-width: 560px; color: rgba(239,235,225,.78); font-size: 16px; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.readout div { padding: 12px 14px 12px 0; border-right: 1px solid var(--rule); }
+.readout div:last-child { border-right: 0; }
+.readout dt { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.readout dd { font-weight: 600; font-size: 15px; margin-top: 2px; }
+.readout dd.warn { color: var(--ochre); }
+.readout dd.bad { color: var(--tracer); }
+
+.calls { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 48px); margin-top: 44px; }
+.call { padding-left: 22px; border-left: 6px solid var(--tracer); }
+.call.keep { border-left-color: var(--turf); }
+.call .tagline { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--tracer); }
+.call.keep .tagline { color: var(--turf); }
+.call h3 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: clamp(30px, 3.6vw, 44px); line-height: .92; margin: 8px 0 10px; }
+.call p { color: var(--ink-2); max-width: 520px; }
+
+.section { margin-top: 56px; }
+.section-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); margin-bottom: 4px; }
+.section-h h4 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 30px; line-height: 1; }
+.section-h span { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.cues { list-style: none; counter-reset: q; }
+.cues li { counter-increment: q; display: grid; grid-template-columns: 54px 1fr; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 17px; }
+.cues li::before { content: counter(q, decimal-leading-zero); font-family: var(--f-display); font-weight: 800; font-size: 26px; line-height: 1; color: var(--tracer); }
+.note { display: grid; grid-template-columns: 54px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-2); line-height: 1.6; }
+.note::before { content: "▲"; color: var(--ink-3); }
+.note.warn::before { color: var(--ochre); }
+
+.film-frame { background: var(--ink); padding: 10px; margin-top: 14px; }
+.film-frame video { width: 100%; max-height: 560px; display: block; background: #000; }
+
+/* timeline: phases placed at their real frame on an axis */
+.timeline { position: relative; height: 128px; margin: 18px 6px 0; }
+.timeline .axis { position: absolute; left: 0; right: 0; top: 64px; height: 2px; background: var(--ink); }
+.timeline .ticks { position: absolute; left: 0; right: 0; top: 58px; height: 14px; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 5%); opacity: .4; }
+.timeline .ends { position: absolute; left: 0; right: 0; top: 76px; display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 10px; color: var(--ink-3); }
+.ph { position: absolute; top: 0; width: 0; height: 128px; }
+.ph .pin { position: absolute; left: -9px; top: 56px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); transition: background .2s, border-color .2s; }
+.ph .stem { position: absolute; left: -.75px; width: 1.5px; background: var(--ink); }
+.ph .lab { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; text-align: center; }
+.ph.l .lab { left: -9px; transform: none; text-align: left; }
+.ph.r .lab { left: auto; right: -9px; transform: none; text-align: right; }
+.ph .lab b { display: block; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: 17px; line-height: 1; }
+.ph .lab span { font-family: var(--f-mono); font-size: 10px; color: var(--ink-3); }
+.ph.up .stem { top: 30px; height: 26px; }  .ph.up .lab { top: 0; }
+.ph.dn .stem { top: 74px; height: 22px; } .ph.dn .lab { top: 96px; }
+.ph.click { cursor: pointer; }
+.ph.click:hover .pin { background: var(--tracer); border-color: var(--tracer); }
+
+/* metric ledger: rows on the scorecard, not cards in cards */
+.ledger-head, .row-main { display: grid; grid-template-columns: minmax(0, 1.25fr) 132px minmax(0, 1.4fr) 112px; gap: 18px; align-items: center; }
+.ledger-head { padding: 10px 0 8px; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+.row { border-bottom: 1px solid var(--rule); }
+.row-main { padding: 18px 0; }
+.m-name { font-weight: 600; font-size: 16px; line-height: 1.25; }
+.m-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.flag { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border: 1.2px solid var(--ink); border-radius: 2px; }
+.flag.key { background: var(--ink); color: var(--paper); }
+.flag.prov { border-style: dashed; border-color: var(--ochre); color: var(--ochre); }
+.m-val { font-family: var(--f-display); font-weight: 900; font-size: 52px; line-height: .85; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-val small { font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--ink-3); margin-left: 3px; }
+.m-val .dl { display: block; margin-top: 6px; font-family: var(--f-mono); font-size: 10.5px; font-weight: 500; }
+.dl.pos { color: var(--turf); } .dl.neg { color: var(--tracer); } .dl.neu { color: var(--ink-3); }
+.st-in { color: var(--turf); } .st-warn { color: var(--ochre); } .st-out { color: var(--tracer); }
+.scale { position: relative; height: 46px; }
+.scale .rail { position: absolute; left: 0; right: 0; top: 18px; height: 2px; background: var(--ink); }
+.scale .rail::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 12px; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%); opacity: .35; }
+.scale .band { position: absolute; top: 10px; height: 18px; background: repeating-linear-gradient(135deg, var(--turf) 0 2px, transparent 2px 6px), var(--turf-soft); border-left: 2px solid var(--turf); border-right: 2px solid var(--turf); }
+.scale .avg { position: absolute; top: 6px; width: 2px; height: 26px; background: var(--turf); }
+.scale .pt { position: absolute; top: 4px; width: 0; height: 0; transform: translateX(-9px); border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 14px solid currentColor; animation: drop .8s var(--ease) both; animation-delay: .4s; }
+.scale .pt::after { content: ""; position: absolute; left: -1px; top: -1px; width: 2px; height: 30px; background: currentColor; }
+@keyframes drop { from { transform: translate(-9px, -18px); opacity: 0; } }
+.scale .lims { position: absolute; left: 0; right: 0; top: 30px; display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 9.5px; color: var(--ink-3); }
+.scale .lims b { color: var(--turf); font-weight: 500; }
+.m-st { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; text-align: right; }
+.m-st b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 30px; letter-spacing: 0; line-height: 1; }
+.why { display: inline-flex; gap: 8px; align-items: center; margin-top: 8px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.why:hover { color: var(--tracer); }
+.why .toggle-arrow { transition: transform .25s; }
+.insight-body { display: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; padding: 0 0 20px; }
+.insight-body.open { display: grid; }
+.insight-body h5 { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.insight-body .fix h5 { color: var(--tracer); }
+.insight-body p { font-size: 14.5px; color: var(--ink-2); }
+.row.off { opacity: .55; }
+.row.off .row-main { padding: 14px 0; }
+.row.off .m-name { font-weight: 500; }
+.row.off .reason { grid-column: 2 / -1; font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); border: 1.2px dashed var(--ink-3); padding: 8px 12px; }
+
+.again { margin-top: 56px; display: flex; justify-content: flex-start; }
+.err { padding: 60px 0; }
+.err p { font-family: var(--f-mono); font-size: 13px; color: var(--ink-2); margin: 18px 0 28px; max-width: 620px; line-height: 1.7; }
+
+/* ---------- drill figures ---------- */
+.fig { width: 100%; height: auto; display: block; background: var(--paper-2); background-image: linear-gradient(var(--rule-2) 1px, transparent 1px), linear-gradient(90deg, var(--rule-2) 1px, transparent 1px); background-size: 12px 12px; }
+.fig .ground { stroke: var(--ink); stroke-width: 1.5; }
+.fig .limb { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.fig .limb.thin { stroke-width: 4.5; }
+.fig .torso { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.fig .foot { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.fig .headc { fill: var(--paper); stroke: var(--ink); stroke-width: 3.5; }
+.fig .club { stroke: var(--tracer); stroke-width: 3; stroke-linecap: round; }
+.fig .ball { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+.fig .prop { fill: none; stroke: var(--ink-3); stroke-width: 3.5; stroke-linecap: round; }
+.fig .prop-fill { fill: var(--ink-3); opacity: .5; }
+.fig .stick { stroke: var(--ochre); stroke-width: 3; stroke-linecap: round; }
+.fig .tee { stroke: var(--turf); stroke-width: 3; stroke-linecap: round; }
+.fig .coin { fill: var(--ochre); }
+.fig .mark { fill: var(--turf); }
+.fig .ring { fill: none; stroke: var(--turf); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.fig .fig-tag { font: 500 7.5px var(--f-mono); letter-spacing: .12em; fill: var(--ink-3); }
+.fig .fig-cap { font: 600 10.5px var(--f-body); fill: var(--ink); }
+.fig .fig-beat { font: 900 22px var(--f-display); fill: var(--tracer); }
+.fig .fig-note { font: 7.5px var(--f-mono); fill: var(--ink-3); }
+.fig .ghost { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 4; }
+
+/* ---------- drill library ---------- */
+.dr-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; }
+.dr-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 8px; }
+.dr-filter button { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px; border: 1.5px solid var(--rule); border-radius: 2px; color: var(--ink-2); }
+.dr-filter button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.dr-filter button:hover:not(.on) { border-color: var(--ink); }
+.dr-note { font-size: 13px; color: var(--ink-3); max-width: 720px; margin-bottom: 26px; }
+.dr-group { margin-top: 44px; }
+.dr { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 30px; padding: 26px 0; border-bottom: 1px solid var(--rule); }
+.dr:last-child { border-bottom: 0; }
+.dr-fig { position: relative; align-self: start; cursor: pointer; border: 1.5px solid var(--ink); }
+.dr-fig .pp { position: absolute; right: 8px; top: 8px; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); background: var(--paper); padding: 3px 6px; border: 1px solid var(--rule); }
+.dr-fig .fig3d { width: 100%; aspect-ratio: 1; display: block; touch-action: pan-y; cursor: grab; }
+.dr-fig .fig3d:active { cursor: grabbing; }
+.fig3d-ui { position: absolute; inset: 0; pointer-events: none; }
+.fig3d-ui .cap { position: absolute; left: 10px; right: 76px; bottom: 9px; font-family: var(--f-body); font-weight: 600; font-size: 13px; line-height: 1.2; color: var(--ink); text-shadow: 0 0 6px var(--paper-2), 0 0 2px var(--paper-2); }
+.fig3d-ui .beat { position: absolute; right: 12px; top: 40px; font-family: var(--f-display); font-weight: 900; font-size: 34px; line-height: 1; color: var(--tracer); }
+.fig3d-ui .views { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; pointer-events: auto; }
+.fig3d-ui .views button { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 7px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-2); }
+.fig3d-ui .views button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.dr-fig.is3d .pp { top: auto; bottom: 8px; }
+.dr-body { min-width: 0; }
+.dr-body h3 { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 34px; line-height: .95; }
+.dr-fixes { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+.dr-fixes span { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .04em; padding: 4px 8px; background: var(--tracer-soft); color: var(--ink); border-left: 2px solid var(--tracer); }
+.dr-why { color: var(--ink-2); font-size: 15px; max-width: 640px; }
+.dr-steps { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: s; max-width: 640px; }
+.dr-steps li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); padding: 7px 0; border-top: 1px solid var(--rule-2); font-size: 15px; }
+.dr-steps li::before { content: counter(s); font-family: var(--f-display); font-weight: 900; font-size: 20px; line-height: 1.1; color: var(--tracer); }
+.dr-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 26px; margin-top: 16px; max-width: 640px; }
+.dr-meta div { min-width: 0; }
+.dr-meta b { display: block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; margin-bottom: 3px; }
+.dr-meta p { font-size: 14px; color: var(--ink); }
+.dr-meta .mis p { color: var(--ink-2); }
+.dr-empty { padding: 30px 0; color: var(--ink-3); }
+@media (max-width: 720px) {
+  .dr { grid-template-columns: 1fr; gap: 18px; }
+  .dr-fig { max-width: 340px; }
+  .dr-meta { grid-template-columns: 1fr; }
+  .dr-body h3 { font-size: 30px; }
+}
+
+/* ---------- accounts ---------- */
+.btn-acct { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 9px 14px; border: 1.5px solid var(--tracer); border-radius: 2px; color: var(--ink); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-acct:hover { background: var(--tracer); color: var(--paper); }
+.auth { max-width: 460px; margin-top: 30px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--ink); }
+.auth-tabs button { font-family: var(--f-display); font-weight: 900; text-transform: uppercase; font-size: 24px; padding: 10px 0; color: var(--ink-3); text-align: left; }
+.auth-tabs button.on { color: var(--ink); box-shadow: inset 0 -4px 0 var(--tracer); }
+.auth form { display: grid; gap: 16px; padding-top: 22px; }
+.auth label { display: grid; gap: 6px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.auth input { font: 500 17px var(--f-body); padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); color: var(--ink); width: 100%; }
+.auth input:focus { outline: 3px solid var(--tracer-soft); border-color: var(--tracer); }
+.auth .hint { font-size: 12.5px; color: var(--ink-3); text-transform: none; letter-spacing: 0; font-family: var(--f-body); }
+.auth .err-msg { min-height: 20px; font-size: 14px; color: #B3261E; }
+.auth .btn-go { justify-content: space-between; }
+.auth-why { margin-top: 26px; font-size: 13.5px; color: var(--ink-3); max-width: 460px; }
+.save-strip { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-bottom: 18px; border: 1.5px solid var(--ink); background: var(--paper); font-size: 14.5px; }
+.save-strip.ok { border-color: var(--turf); }
+.save-strip.ok b { color: var(--turf); }
+.save-strip button { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--tracer); border-bottom: 1.5px solid var(--tracer); }
+/* ---------- history ---------- */
+.hist-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+.hist-head .who { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; color: var(--ink-3); display: flex; gap: 14px; align-items: center; }
+.hist-head .who button { color: var(--ink); border-bottom: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
+.club-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 6px; }
+.club-chips button { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px; border: 1.5px solid var(--rule); border-radius: 2px; color: var(--ink-2); }
+.club-chips button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.prog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
+.pc { padding: 18px 0 14px; border-bottom: 1px solid var(--rule); min-width: 0; }
+.pc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pc-top h5 { font-size: 15px; font-weight: 600; min-width: 0; }
+.pc-top h5 small { display: block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+.pc-now { text-align: right; flex: none; }
+.pc-now b { font-family: var(--f-display); font-weight: 900; font-size: 30px; line-height: 1; }
+.pc-now span { display: block; font-family: var(--f-mono); font-size: 10.5px; }
+.pc-now .up { color: var(--turf); } .pc-now .down { color: #B3261E; } .pc-now .flat { color: var(--ink-3); }
+.pc-chart { position: relative; margin-top: 8px; }
+.pc-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pc-chart .band { fill: var(--turf); opacity: .13; }
+.pc-chart .bandline { stroke: var(--turf); stroke-width: 1; opacity: .45; fill: none; stroke-dasharray: 3 3; }
+.pc-chart .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pc-chart .pt { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+.pc-chart .pt.out { fill: var(--tracer); }
+.pc-chart .hit { fill: transparent; cursor: pointer; }
+.pc-chart .ax { font-family: var(--f-mono); font-size: 9.5px; fill: var(--ink-3); }
+.pc-chart .grid { stroke: var(--rule-2); }
+.pc-tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); background: var(--ink); color: var(--paper); font-family: var(--f-mono); font-size: 10.5px; line-height: 1.5; padding: 6px 9px; border-radius: 2px; white-space: nowrap; z-index: 5; }
+.pc details { margin-top: 6px; }
+.pc summary { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); cursor: pointer; }
+.pc table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+.pc td, .pc th { text-align: left; padding: 3px 6px 3px 0; border-bottom: 1px solid var(--rule-2); font-weight: 400; }
+.pc th { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sess { display: grid; grid-template-columns: 120px minmax(0, 1fr) 70px 90px; gap: 14px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.sess .d { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); }
+.sess .t { min-width: 0; }
+.sess .t b { display: block; font-weight: 600; }
+.sess .t span { display: block; font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sess .sc { font-family: var(--f-display); font-weight: 900; font-size: 28px; text-align: right; }
+.sess .acts { display: flex; gap: 10px; justify-content: flex-end; }
+.sess .acts button { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+.sess .acts button.open { color: var(--tracer); border-color: var(--tracer); }
+.sess .acts button.arm { color: #B3261E; border-color: #B3261E; }
+.empty-hist { padding: 34px 0; color: var(--ink-2); max-width: 560px; }
+.tagrow { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) 110px 40px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.tagrow b { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.tagrow select, .tagrow input { width: 100%; min-width: 0; font: 500 14px var(--f-body); padding: 8px 10px; border: 1.5px solid var(--rule); border-radius: 2px; background: var(--paper); color: var(--ink); }
+.tagrow select.set, .tagrow input.set { border-color: var(--ink); }
+.tagrow .ok { font-family: var(--f-mono); font-size: 10px; color: var(--turf); }
+.tag-head { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) 110px 40px; gap: 12px; padding: 8px 0; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+.bf-wrap { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 14px; }
+.bf-fan { width: 100%; max-width: 300px; height: auto; display: block; }
+.bf-fan .rng { stroke: var(--ink-3); stroke-dasharray: 4 5; stroke-width: 1.2; }
+.bf-fan .stk { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 1 4; stroke-linecap: round; }
+.bf-fan .shot { stroke: var(--tracer); stroke-width: 2.2; stroke-linecap: round; }
+.bf-fan .shot.low { stroke-dasharray: 6 4; }
+.bf-fan .shot.dim { opacity: .45; }
+.bf-fan text { font-family: var(--f-mono); font-size: 9.5px; fill: var(--ink-3); }
+.bf-fan .tee { fill: var(--ink); }
+.bf-stats { display: flex; flex-wrap: wrap; gap: 26px; margin-bottom: 10px; }
+.bf-stats div { min-width: 0; }
+.bf-stats b { display: block; font-family: var(--f-display); font-weight: 900; font-size: 30px; line-height: 1; }
+.bf-stats span { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.bf-wrap > div { min-width: 0; }
+.bf-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 84px; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; align-items: baseline; }
+.bf-row b { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.bf-row .l { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 4px; letter-spacing: 0; }
+.bf-row .warn { color: #9A5B00; }
+.bf-row.miss { color: var(--ink-3); }
+.auto-chip { grid-column: 2 / -1; font-size: 12.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -4px; }
+.auto-chip i { font-style: normal; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tracer); }
+.auto-chip button { font: 600 12px var(--f-body); border: 1.5px solid var(--ink); background: transparent; padding: 3px 8px; cursor: pointer; color: var(--ink); }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 64px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.link-row p { margin: 0; font-size: 14.5px; min-width: 0; }
+.link-row p small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+.link-row svg { width: 150px; height: 64px; display: block; }
+.link-row svg circle { fill: var(--tracer); stroke: var(--paper); stroke-width: 1; }
+.link-row svg line { stroke: var(--ink-2); stroke-width: 1.4; }
+.link-row svg .ax { stroke: var(--rule); stroke-width: 1; }
+.link-row .ef { text-align: right; font-family: var(--f-display); font-weight: 900; font-size: 22px; }
+.link-row .ef small { display: block; font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; color: var(--ink-3); }
+@media (max-width: 720px) {
+  .bf-wrap { grid-template-columns: 1fr; }
+  .link-row { grid-template-columns: minmax(0, 1fr) 56px; } .link-row svg { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
+.plan-cands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 16px; }
+.plan-cand { border: 1.5px solid var(--rule); padding: 16px 18px 18px; min-width: 0; position: relative; display: flex; flex-direction: column; gap: 8px; }
+.plan-cand.first { border-color: var(--ink); }
+.plan-cand > i { position: absolute; top: -9px; left: 14px; background: var(--paper); padding: 0 6px; font-style: normal; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--tracer); }
+.plan h5 { font-family: var(--f-display); font-weight: 800; font-size: 22px; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1.05; }
+.plan p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.pc-num { font-family: var(--f-display); font-weight: 900; font-size: 30px; line-height: 1; }
+.pc-num span { color: var(--tracer); padding: 0 4px; }
+.pc-drill b { color: var(--ink); }
+.pc-unit { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-top: -4px; }
+.btn-plan { align-self: flex-start; margin-top: auto; font: 600 13px var(--f-body); background: var(--ink); color: var(--paper); border: 1.5px solid var(--ink); padding: 9px 14px; cursor: pointer; }
+.btn-plan.ghost { background: transparent; color: var(--ink); }
+.btn-plan:disabled { opacity: .6; cursor: default; }
+.plan-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; margin-top: 16px; align-items: start; }
+.plan-top > div:first-child { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.plan-line { position: relative; padding-top: 28px; min-width: 0; }
+.plan-line .ax { height: 2px; background: var(--ink); opacity: .2; }
+.plan-line .good { position: absolute; top: 24px; height: 10px; background: var(--turf-soft); }
+.plan-line i { position: absolute; top: 29px; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); font-style: normal; }
+.plan-line i span { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.plan-line i.tg { background: var(--turf); width: 3px; height: 18px; border-radius: 0; }
+.plan-line i.bl { background: var(--paper); border: 2px solid var(--ink); }
+.plan-line i.ck { background: var(--tracer); opacity: .45; width: 10px; height: 10px; }
+.plan-line i.ck.last { opacity: 1; width: 14px; height: 14px; border: 2px solid var(--paper); }
+.pl-status { margin-top: 26px !important; font-size: 14px !important; color: var(--ink) !important; }
+.pl-status.ok { color: var(--turf) !important; font-weight: 600; }
+.plan-drill { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 22px; padding: 14px 16px; background: var(--paper-2); }
+.plan-drill > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 260px; }
+.plan-drill .lab { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.plan-drill b { font-size: 16px; }
+.plan-drill span:not(.lab) { font-size: 13.5px; color: var(--ink-2); }
+.plan-drill em { font-size: 13px; color: var(--ink-3); }
+.plan-drill .btn-plan { margin-top: 0; }
+.plan-sched { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.ps { border: 1.5px solid var(--rule); background: transparent; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
+.ps b { font-family: var(--f-display); font-weight: 900; font-size: 22px; line-height: 1; }
+.ps span { font-family: var(--f-mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ps.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.ps.on span { color: var(--paper-3); }
+.ps.film { cursor: default; border-style: dashed; }
+.ps.film b { font-size: 18px; color: var(--ink-3); }
+.ps.film.on { background: var(--turf); border-color: var(--turf); border-style: solid; }
+.ps.film.on b { color: var(--paper); }
+.plan .plan-sched + .tag-note { margin-top: 14px; }
+.plan-end { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.plan-end .btn-plan { margin-top: 0; }
+@media (max-width: 720px) {
+  .plan-top { grid-template-columns: 1fr; gap: 20px; }
+  .plan-sched { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.plan-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 28px 0 0; padding: 14px 16px; border-left: 4px solid var(--ink-3); background: var(--paper-2); }
+.plan-check.up { border-color: var(--ochre); } .plan-check.ok { border-color: var(--turf); }
+.plan-check .lab { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.plan-check b { font-size: 16px; }
+.plan-check span:not(.lab) { font-size: 13.5px; color: var(--ink-2); flex: 1 1 240px; }
+.plan-check .btn-plan { margin-top: 0; }
+.tag-note { font-size: 13px; color: var(--ink-3); margin-top: 10px; max-width: 720px; }
+.ins-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) 70px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.ins-row .nm { font-weight: 600; font-size: 14.5px; min-width: 0; }
+.ins-row .nm small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
+.ins-strip { position: relative; height: 34px; }
+.ins-strip .ax { position: absolute; left: 0; right: 0; top: 17px; height: 1px; background: var(--rule); }
+.ins-strip i { position: absolute; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid var(--paper); }
+.ins-strip i.g { background: var(--turf); top: 11px; } .ins-strip i.o { background: var(--tracer); top: 23px; }
+.ins-row .ef { text-align: right; font-family: var(--f-display); font-weight: 900; font-size: 22px; }
+.ins-row .ef small { display: block; font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; color: var(--ink-3); }
+.ins-key { display: flex; gap: 16px; font-family: var(--f-mono); font-size: 10.5px; color: var(--ink-3); margin: 10px 0 4px; }
+.ins-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.ins-key .g::before { background: var(--turf); } .ins-key .o::before { background: var(--tracer); }
+@media (max-width: 720px) {
+  .tagrow, .tag-head { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr); }
+  .tagrow input { grid-column: 2 / 4; } .tag-head span:nth-child(4), .tag-head span:nth-child(5) { display: none; }
+  .tagrow .ok { grid-column: 1; }
+  .ins-row { grid-template-columns: minmax(0, 1fr) 60px; } .ins-row .ins-strip { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 720px) {
+  .prog-grid { grid-template-columns: 1fr; }
+  .sess { grid-template-columns: minmax(0, 1fr) 56px; }
+  .sess .d { grid-column: 1 / -1; }
+  .sess .acts { grid-column: 1 / -1; justify-content: flex-start; }
+  .btn-acct { max-width: 110px; padding: 8px 9px; }
+  .auth-tabs button { font-size: 19px; }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 880px) {
+  .sport-row { grid-template-columns: 40px minmax(0, 1fr) 28px; }
+  .sport-row .desc-col, .sport-row svg.trace { display: none; }
+  .sport-row .tags { display: block; }
+  .upload, .proc, .calls { grid-template-columns: 1fr; }
+  .finders { grid-template-columns: 1fr; }
+  .proc-strobe { max-width: 260px; }
+  .slab-grid { grid-template-columns: 1fr; justify-items: start; }
+  .dial { justify-self: center; }
+}
+@media (max-width: 720px) {
+  .crumb { display: none; }
+  .ruler-stop { font-size: 9px; letter-spacing: .04em; }
+  .ruler-stop span { display: none; }
+  /* the bag lies down: horizontal bars, still to scale */
+  .bag { height: auto; grid-template-columns: 1fr; gap: 16px; border-bottom: 0; }
+  .bag::after { display: none; }
+  .club { height: auto; flex-direction: row; align-items: center; gap: 14px; }
+  .club .len { order: 3; margin: 0; flex: none; }
+  .club .shaft { order: 1; flex: none; width: calc(var(--w) * .6); height: 10px; transform-origin: left; animation-name: growx; }
+  .club .shaft::before { width: 100%; height: 10px; }
+  .club .shaft::after { left: auto; right: -14px; top: -6px; width: 18px; height: 22px; border-radius: 4px; }
+  .club .shaft .grip { width: 26%; height: 10px; background: repeating-linear-gradient(90deg, var(--ink-2) 0 3px, var(--ink) 3px 6px); }
+  .club .lbl { position: static; order: 2; flex: 1; min-width: 0; padding-left: 14px; }
+  .club .lbl small { max-width: none; }
+  @keyframes growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .plan-row { grid-template-columns: 52px minmax(0, 1fr) 34px; }
+  .plan-row .n { font-size: 38px; }
+  .plan-row h4 { font-size: 26px; }
+  .ledger-head { display: none; }
+  .cons { grid-template-columns: 1fr; gap: 10px; }
+  .cons-row { grid-template-columns: minmax(0, 1fr) 40px; }
+  .cons-row .cons-bar { grid-column: 1 / -1; grid-row: 2; }
+  .row-main { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name st" "val val" "scale scale"; gap: 12px; }
+  .m-left { grid-area: name; } .m-st { grid-area: st; } .m-val { grid-area: val; } .scale { grid-area: scale; }
+  .m-val { font-size: 46px; }
+  .m-val .dl { display: inline-block; margin-left: 10px; }
+  .row.off .row-main { grid-template-areas: "name name" "rs rs"; }
+  .row.off .reason { grid-area: rs; grid-column: auto; }
+  .insight-body.open { grid-template-columns: 1fr; }
+  .timeline .ph .lab b { font-size: 14px; }
+  .timeline .ph .lab span { display: none; }
+  .btn-go { width: 100%; justify-content: space-between; font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- stroboscopic swing behind everything; lines are added by drawStrobe() -->
+<svg class="bg-strobe" id="bg-strobe" viewBox="0 0 1920 1080" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg>
+
+<div id="app">
+
+  <header class="bar">
+    <a class="mark" href="#" onclick="showScreen('sport'); return false;" aria-label="Pure Motion home">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M4 34 C 8 12, 26 4, 36 10" fill="none" stroke="#FF5B1F" stroke-width="3" stroke-linecap="round"/>
+        <path d="M4 34 L 12 24 M4 34 L 9 20 M4 34 L 7 17" stroke="#121614" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+        <circle cx="34" cy="10" r="4.5" fill="#EFEBE1" stroke="#121614" stroke-width="2.2"/>
+      </svg>
+      <div class="mark-word">Pure<span>Motion</span></div>
+    </a>
+    <div class="crumb" id="breadcrumb"></div>
+    <div class="bar-btns"><button class="btn-acct" id="acct-btn" onclick="acctClick()">Log in</button><button class="btn-demo" onclick="openDrills()">Drills</button>
+    <button class="btn-demo hide-sm" onclick="loadDemo('golf','driver','distance')">Sample report</button></div>
+  </header>
+
+  <nav class="ruler" aria-label="Progress">
+    <div class="ruler-track" id="ruler">
+      <div class="ruler-stop" data-stop="sport">01 Sport<span>what you play</span></div>
+      <div class="ruler-stop" data-stop="club">02 Club<span>golf only</span></div>
+      <div class="ruler-stop" data-stop="goal">03 Goal<span>what to train</span></div>
+      <div class="ruler-stop" data-stop="upload">04 Video<span>face-on / DTL</span></div>
+      <div class="ruler-stop" data-stop="results">05 Report<span>measured</span></div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ============ 1 · SPORT ============ -->
+    <section class="screen" id="screen-sport">
+      <div class="kicker rise" style="--d:0">Swing lab <em>/</em> pose-tracked biomechanics</div>
+      <h1 class="h-giant rise" style="--d:1">Measure<br>the swing.<br><span class="out">Not the guess.</span></h1>
+      <p class="lede rise" style="--d:2">Film one swing on your phone. We track 17 body points frame by frame, find address, top and impact, and score every angle against the goal you're training for.</p>
+
+      <div class="sport-list">
+        <button class="sport-row rise" style="--d:3" onclick="selectSport('golf')">
+          <span class="idx">01</span>
+          <span><span class="name">Golf</span><span class="tags">Driver → Putter · X-factor · tempo · early extension</span></span>
+          <span class="desc desc-col">Every club has its own targets — a wedge isn't judged like a driver, and putting gets its own stroke analysis.</span>
+          <svg class="trace" viewBox="0 0 220 64" aria-hidden="true">
+            <line class="ghost" x1="110" y1="60" x2="40" y2="20"/><line class="ghost" x1="110" y1="60" x2="70" y2="6"/><line class="ghost" x1="110" y1="60" x2="150" y2="6"/><line class="ghost" x1="110" y1="60" x2="182" y2="22"/>
+            <path class="arc" d="M30 40 C 50 -12, 170 -12, 196 44"/><circle cx="110" cy="60" r="4"/>
+          </svg>
+          <span class="go">→</span>
+        </button>
+        <button class="sport-row rise" style="--d:4" onclick="selectSport('baseball')">
+          <span class="idx">02</span>
+          <span><span class="name">Baseball</span><span class="tags">Hip–shoulder separation · hand path · rotation</span></span>
+          <span class="desc desc-col">Targets tuned to your archetype — power, contact or all-around.</span>
+          <svg class="trace" viewBox="0 0 220 64" aria-hidden="true">
+            <line class="ghost" x1="70" y1="40" x2="20" y2="20"/><line class="ghost" x1="70" y1="40" x2="40" y2="8"/><line class="ghost" x1="70" y1="40" x2="140" y2="30"/>
+            <path class="arc" d="M18 26 C 60 44, 140 48, 204 30"/><circle cx="196" cy="31" r="5"/>
+          </svg>
+          <span class="go">→</span>
+        </button>
+        <button class="sport-row rise" style="--d:5" onclick="selectSport('softball')">
+          <span class="idx">03</span>
+          <span><span class="name">Softball</span><span class="tags">Fastpitch · flat pitch plane · hand path</span></span>
+          <span class="desc desc-col">Built for the flatter fastpitch plane — level to slightly up, not a downward chop.</span>
+          <svg class="trace" viewBox="0 0 220 64" aria-hidden="true">
+            <line class="ghost" x1="70" y1="42" x2="24" y2="26"/><line class="ghost" x1="70" y1="42" x2="46" y2="12"/><line class="ghost" x1="70" y1="42" x2="140" y2="36"/>
+            <path class="arc" d="M18 34 C 70 40, 140 40, 204 36"/><circle cx="196" cy="36" r="7"/>
+          </svg>
+          <span class="go">→</span>
+        </button>
+      </div>
+
+      <div class="demo-line rise" style="--d:6">
+        <span>No video yet? Open a sample report —</span>
+        <button onclick="loadDemo('golf','driver','distance')">Golf</button>
+        <button onclick="loadDemo('baseball',null,'power')">Baseball</button>
+        <button onclick="loadDemo('softball',null,'power')">Softball</button>
+        <span style="margin-left:auto">Or practise —</span>
+        <button onclick="openDrills()">Golf drill library</button>
+      </div>
+    </section>
+
+    <!-- ============ ACCOUNT ============ -->
+    <section class="screen hidden" id="screen-auth">
+      <button class="back" onclick="showScreen(AUTH.back || 'sport')">← Back</button>
+      <div class="kicker rise" style="--d:0">Account <em>/</em> your swing history</div>
+      <h1 class="h-giant rise" style="--d:1" id="auth-title">Log in</h1>
+      <div class="auth rise" style="--d:2">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="on" onclick="authMode('login')" role="tab">Log in</button>
+          <button type="button" id="tab-signup" onclick="authMode('signup')" role="tab">Create account</button>
+        </div>
+        <form id="auth-form" onsubmit="submitAuth(event)" novalidate>
+          <label id="name-row" hidden>Your name<input id="auth-name" autocomplete="name" maxlength="60"></label>
+          <label>Email<input id="auth-email" type="email" autocomplete="email" required></label>
+          <label>Password<input id="auth-pw" type="password" autocomplete="current-password" required minlength="8">
+            <span class="hint" id="pw-hint" hidden>At least 8 characters.</span></label>
+          <div class="err-msg" id="auth-err" role="alert"></div>
+          <button class="btn-go" type="submit" id="auth-submit">Log in <span class="arw"></span></button>
+        </form>
+        <p class="auth-why">Your account keeps every analysis, so you can see each metric change over weeks of practice. Passwords are stored as salted scrypt hashes on this server, never in plain text.</p>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="screen hidden" id="screen-history">
+      <button class="back" onclick="showScreen('sport')">← Back</button>
+      <div class="hist-head">
+        <div>
+          <div class="kicker rise" style="--d:0">Your swings <em>/</em> progress over time</div>
+          <h1 class="h-giant rise" style="--d:1">Progress</h1>
+        </div>
+        <div class="who rise" style="--d:1"><span id="hist-who"></span><button type="button" onclick="logout()">Log out</button></div>
+      </div>
+      <div id="hist-body"></div>
+    </section>
+
+    <!-- ============ DRILL LIBRARY ============ -->
+    <section class="screen hidden" id="screen-drills">
+      <button class="back" onclick="showScreen(DRILLS.from || 'sport')">← Back</button>
+      <div class="dr-head">
+        <div>
+          <div class="kicker rise" style="--d:0">Practice <em>/</em> golf drill library</div>
+          <h1 class="h-giant rise" style="--d:1">Drills</h1>
+        </div>
+      </div>
+      <p class="lede rise" style="--d:2">Each drill targets a movement the app measures. Watch the figure, then follow the steps. Drag a figure to walk around it, switch camera angle, or tap to pause.</p>
+      <div class="dr-filter rise" style="--d:3" id="dr-filter" role="group" aria-label="Filter drills"></div>
+      <p class="dr-note rise" style="--d:3">These are common coaching drills, picked because they train the exact movement each metric measures. They aren't lab-tested treatments; re-film after a week of practice and check the number.</p>
+      <div id="dr-list"></div>
+    </section>
+
+    <!-- ============ 2 · CLUB ============ -->
+    <section class="screen hidden" id="screen-club">
+      <button class="back" onclick="showScreen('sport')">← Back</button>
+      <div class="kicker rise" style="--d:0">Step 02 <em>/</em> the bag, drawn to length</div>
+      <h2 class="h-big rise" style="--d:1">Pick the club.</h2>
+      <p class="lede rise" style="--d:2">Targets change with the club. Longer clubs get a fuller turn; the putter gets a stroke analysis of its own.</p>
+      <div class="bag">
+        <button class="club" onclick="selectClub('driver')"  style="--h:100%;--w:62%;--d:0"><span class="len">45.5 in</span><span class="shaft"><span class="grip"></span></span><span class="lbl"><b>Driver</b><small>1W — maximum distance</small></span></button>
+        <button class="club" onclick="selectClub('fairway')" style="--h:89%;--w:56%;--d:1"><span class="len">43 in</span><span class="shaft"><span class="grip"></span></span><span class="lbl"><b>Fairway</b><small>3W–5H, off the deck or tee</small></span></button>
+        <button class="club" onclick="selectClub('iron')"    style="--h:76%;--w:48%;--d:2"><span class="len">37 in</span><span class="shaft"><span class="grip"></span></span><span class="lbl"><b>Irons</b><small>4–9 iron, descending strike</small></span></button>
+        <button class="club" onclick="selectClub('wedge')"   style="--h:70%;--w:44%;--d:3"><span class="len">35.5 in</span><span class="shaft"><span class="grip"></span></span><span class="lbl"><b>Wedges</b><small>PW–LW, precision inside 100</small></span></button>
+        <button class="club" onclick="selectClub('putter')"  style="--h:64%;--w:40%;--d:4"><span class="len">34 in</span><span class="shaft"><span class="grip"></span></span><span class="lbl"><b>Putter</b><small>Stroke tempo and stillness</small></span></button>
+      </div>
+    </section>
+
+    <!-- ============ 3 · GOAL ============ -->
+    <section class="screen hidden" id="screen-goal">
+      <button class="back" id="goal-back-btn" onclick="goBackFromGoal()">← Back</button>
+      <div class="kicker rise" style="--d:0">Step 03 <em>/</em> the game plan</div>
+      <h2 class="h-big rise" style="--d:1" id="goal-title">What do you want to improve?</h2>
+      <p class="lede rise" style="--d:2" id="goal-subtitle">Your analysis will be calibrated to this goal</p>
+      <div class="plan" id="goal-grid"></div>
+    </section>
+
+    <!-- ============ 4 · UPLOAD ============ -->
+    <section class="screen hidden" id="screen-upload">
+      <button class="back" onclick="showScreen('goal')">← Back</button>
+      <div class="kicker rise" style="--d:0">Step 04 <em>/</em> one swing, full body in frame</div>
+      <h2 class="h-big rise" style="--d:1">Roll the tape.</h2>
+      <p class="lede rise" style="--d:2" id="upload-subtitle">We'll extract pose keypoints and compare them against the targets for your goal.</p>
+
+      <div class="upload">
+        <div class="rise" style="--d:3">
+          <div class="finders" id="finders"></div>
+          <div class="both-hint" id="both-hint"></div>
+        </div>
+
+        <div class="side rise" style="--d:4">
+          <div id="angle-legend">
+            <h4>What each angle measures</h4>
+            <div class="legend">
+              <div><svg class="angle" viewBox="0 0 76 52" aria-hidden="true"><path class="tl" d="M10 22 H66"/><path class="ar" d="M66 18 L72 22 L66 26 Z"/><circle class="pl" cx="38" cy="30" r="5"/><path class="cone" d="M38 44 L26 33 L50 33 Z"/><rect class="cam" x="32" y="42" width="12" height="8" rx="1.5"/></svg>
+                <span><strong>Face-on</strong><span>Shoulder and hip turn, X-factor, head movement, tempo. Best for putting.</span></span></div>
+              <div><svg class="angle" viewBox="0 0 76 52" aria-hidden="true"><path class="tl" d="M14 26 H66"/><path class="ar" d="M66 22 L72 26 L66 30 Z"/><circle class="pl" cx="40" cy="34" r="5"/><path class="cone" d="M8 26 L22 17 L22 35 Z"/><rect class="cam" x="2" y="21" width="10" height="10" rx="1.5"/></svg>
+                <span><strong>Down-the-line</strong><span>Posture, knee flex, early extension, hand path into the downswing (slice), tempo.</span></span></div>
+            </div>
+          </div>
+          <div class="fps-pick">
+            <h4>Filmed in slow motion?</h4>
+            <p>Leave on <b>Auto</b> unless the video <em>plays in slow motion on your computer</em> (an exported or shared slo-mo). Original iPhone files copied over USB already play at normal speed — that's correct, keep Auto.</p>
+            <div class="fps-row" id="fps-row" role="group" aria-label="Capture frame rate">
+              <button type="button" class="on" data-fps="">Auto</button>
+              <button type="button" data-fps="60">60</button>
+              <button type="button" data-fps="120">120</button>
+              <button type="button" data-fps="240">240</button>
+            </div>
+          </div>
+          <h4>Before you film</h4>
+          <ol class="checklist">
+            <li id="tip-angle">Camera at hand height, level, not tilted</li>
+            <li>Whole body in frame from setup to finish</li>
+            <li>Tripod or something steady — no panning</li>
+            <li>Bright light; outdoors works best</li>
+            <li>Slow-motion (120–240 fps) if your phone has it</li>
+            <li><b>Ball flight</b> (down-the-line, slow motion): stand behind the ball, point the camera at your target, keep the ball and some sky in frame</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="go-row rise" style="--d:5">
+        <button class="btn-go" id="analyze-btn" onclick="startAnalysis()" disabled>Analyze swing <span class="arw"></span></button>
+      </div>
+    </section>
+
+    <!-- ============ 5 · PROCESSING ============ -->
+    <section class="screen hidden" id="screen-processing">
+      <div class="proc">
+        <svg class="proc-strobe" viewBox="0 0 400 400" aria-hidden="true">
+          <circle class="orbit" cx="200" cy="170" r="150"/>
+          <circle class="arcpath" cx="200" cy="170" r="150" pathLength="700"/>
+          <line class="club-line g3" x1="200" y1="170" x2="200" y2="330"/>
+          <line class="club-line g2" x1="200" y1="170" x2="200" y2="330"/>
+          <line class="club-line g1" x1="200" y1="170" x2="200" y2="330"/>
+          <line class="club-line"    x1="200" y1="170" x2="200" y2="330"/>
+          <circle class="pivot" cx="200" cy="170" r="9"/>
+        </svg>
+        <div>
+          <div class="kicker">Analyzing <em>/</em> frame by frame</div>
+          <div class="pct" id="proc-pct">0<sup>%</sup></div>
+          <div class="bar-track"><div class="bar-fill" id="progress-fill"></div></div>
+          <div class="proc-label" id="proc-step-label">Starting up…</div>
+          <ol class="steps">
+            <li class="proc-step" id="pstep-upload"><span class="proc-step-icon">1</span><span>Uploading video</span></li>
+            <li class="proc-step" id="pstep-pose"><span class="proc-step-icon">2</span><span>Tracking 17 body points (YOLOv8)</span></li>
+            <li class="proc-step" id="pstep-analyze"><span class="proc-step-icon">3</span><span>Finding phases, measuring angles</span></li>
+            <li class="proc-step" id="pstep-report"><span class="proc-step-icon">4</span><span>Scoring against your goal</span></li>
+            <li class="proc-step" id="pstep-video"><span class="proc-step-icon">5</span><span>Drawing the annotated video</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6 · RESULTS ============ -->
+    <section class="screen hidden" id="screen-results">
+      <div id="results-content"></div>
+      <div class="again">
+        <button class="btn-go" onclick="showScreen('sport')">Analyze another <span class="arw"></span></button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = { sport: null, clubType: null, goal: null, files: {}, jobId: null, pollTimer: null };
+
+// Golf takes a face-on and/or a down-the-line video; other sports take one video.
+const SLOTS = {
+  face_on:       { title: 'Face-on',       hint: 'facing your chest', field: 'video_face_on',
+    svg: '<path class="tl" d="M10 22 H66"/><path class="ar" d="M66 18 L72 22 L66 26 Z"/><circle class="pl" cx="38" cy="30" r="5"/><path class="cone" d="M38 44 L26 33 L50 33 Z"/><rect class="cam" x="32" y="42" width="12" height="8" rx="1.5"/>' },
+  down_the_line: { title: 'Down-the-line', hint: 'behind you, down the target line', field: 'video_dtl',
+    svg: '<path class="tl" d="M14 26 H66"/><path class="ar" d="M66 22 L72 26 L66 30 Z"/><circle class="pl" cx="40" cy="34" r="5"/><path class="cone" d="M8 26 L22 17 L22 35 Z"/><rect class="cam" x="2" y="21" width="10" height="10" rx="1.5"/>' },
+  single:        { title: 'Your swing',    hint: 'side-on to the hitter', field: 'video', svg: '' },
+};
+const slotsFor = () => state.sport === 'golf' ? ['face_on', 'down_the_line'] : ['single'];
+
+// ============================================================
+// GOAL CONFIGURATION
+// ============================================================
+const GOAL_CONFIG = {
+  golf: {
+    driver: { title: 'Driver goal', subtitle: 'What do you want out of your driver?', goals: [
+      { id:'distance',    label:'More distance',    desc:'Maximize power — X-factor, shoulder turn and tempo carry the most weight' },
+      { id:'consistency', label:'More consistency', desc:'Tighten dispersion and hit more fairways — posture and head stability first' },
+      { id:'shape',       label:'Fix ball flight',  desc:'Slice or hook — early extension and the hand path into the downswing' },
+      { id:'full',        label:'Full analysis',    desc:'Every metric, nothing filtered' } ] },
+    fairway: { title: 'Fairway / hybrid goal', subtitle: 'What part of your fairway game needs work?', goals: [
+      { id:'distance',    label:'More distance',  desc:'Get the most out of your fairway woods and hybrids' },
+      { id:'consistency', label:'Better contact', desc:'Find the centre of the face more often' },
+      { id:'full',        label:'Full analysis',  desc:'Every metric, nothing filtered' } ] },
+    iron: { title: 'Iron play goal', subtitle: 'What part of your iron game needs work?', goals: [
+      { id:'strike',   label:'Ball striking',  desc:'Cleaner contact and compression — posture held through impact' },
+      { id:'distance', label:'More distance',  desc:'More yards from each club in the bag' },
+      { id:'control',  label:'Flight control', desc:'Shape shots and dial in distance control' },
+      { id:'full',     label:'Full analysis',  desc:'Every metric, nothing filtered' } ] },
+    wedge: { title: 'Wedge game goal', subtitle: 'What do you want to improve inside 100 yards?', goals: [
+      { id:'control', label:'Distance control', desc:'Consistent yardages — no blades, no chunks' },
+      { id:'spin',    label:'More spin',        desc:'A steeper, accelerating strike for stopping power' },
+      { id:'full',    label:'Full analysis',    desc:'Every metric, nothing filtered' } ] },
+    putter: { title: 'Putting goal', subtitle: 'What do you want to fix on the green? Film face-on, close up, at 60 fps or more.', goals: [
+      { id:'distance_control', label:'Distance control', desc:'Same rhythm every putt, and a through-stroke that doesn’t decelerate' },
+      { id:'start_line',       label:'Start line',       desc:'Quiet head and lower body; arms and putter move as one piece' },
+      { id:'full',             label:'Full analysis',    desc:'Every putting metric against the target ranges' } ] },
+  },
+  baseball: { null: { title: 'Your hitting archetype', subtitle: 'Different archetypes are judged against different targets', goals: [
+    { id:'power',    label:'Power hitter',   desc:'Exit velocity — hip–shoulder separation, rotation and an upward path' },
+    { id:'contact',  label:'Contact hitter', desc:'Short, compact swing — square it up and put it in play' },
+    { id:'allround', label:'All-around',     desc:'Balanced targets with no extreme bias' } ] } },
+  softball: { null: { title: 'What are you training for?', subtitle: 'A power swing and a contact swing shouldn’t be judged the same way', goals: [
+    { id:'power',    label:'Power / line drives',   desc:'Into the gaps — separation and a slightly upward path that matches the pitch plane' },
+    { id:'contact',  label:'Contact / bat-to-ball', desc:'Compact and level — fewer swings and misses' },
+    { id:'allround', label:'All-around',            desc:'Balanced fastpitch targets (slap hitting not supported yet)' } ] } },
+  tennis: { null: { title: 'Forehand goal', subtitle: 'What aspect of your forehand are you developing?', goals: [
+    { id:'topspin', label:'More topspin', desc:'Racket drop and a low-to-high path' },
+    { id:'power', label:'More power', desc:'Hip–shoulder uncoiling for racket-head speed' },
+    { id:'consistency', label:'Consistency', desc:'Setup, unit turn and follow-through' } ] } },
+};
+
+const SPORT_LABELS = { golf:'Golf', baseball:'Baseball', softball:'Softball', tennis:'Tennis' };
+const CLUB_LABELS  = { driver:'Driver', fairway:'Fairway/Hybrid', iron:'Irons', wedge:'Wedges', putter:'Putter' };
+const PHASE_NAMES  = { address:'Address', stance:'Stance', ready_position:'Ready', load:'Load', top_of_backswing:'Top', unit_turn:'Unit turn',
+                       impact:'Impact', contact:'Contact', follow_through:'Follow-through', finish:'Finish' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+// ============================================================
+// BACKGROUND: one swing, photographed with a multi-flash strobe
+// ============================================================
+function drawStrobe() {
+  const svg = document.getElementById('bg-strobe');
+  const px = 1500, py = 430, L = 560, NS = 'http://www.w3.org/2000/svg';
+  let html = '';
+  for (let i = 0; i <= 17; i++) {
+    const a = (-150 + i * 13) * Math.PI / 180;             // club angles through the swing
+    const x2 = px + L * Math.sin(a), y2 = py + L * Math.cos(a);
+    const o = (0.03 + 0.06 * Math.sin(Math.PI * i / 17)).toFixed(3);
+    html += `<line x1="${px}" y1="${py}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="--o:${o};animation-delay:${(i * 70 + 200)}ms"/>`;
+  }
+  html += `<circle class="ball" cx="${px + 20}" cy="${py + L + 6}" r="11"/>`;
+  svg.innerHTML = html;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const ORDER = ['sport', 'club', 'goal', 'upload', 'results'];
+function showScreen(name) {
+  if (name !== 'drills' && typeof DRILLS !== 'undefined') DRILLS.figs.forEach(f => f.stop());
+  document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+  const el = document.getElementById('screen-' + name);
+  if (el) el.classList.remove('hidden');
+  updateBreadcrumb();
+  updateRuler(name === 'processing' ? 'results' : name);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateRuler(name) {
+  const now = ORDER.indexOf(name);
+  document.querySelectorAll('.ruler-stop').forEach((s, i) => {
+    s.classList.remove('now', 'done', 'off');
+    if (s.dataset.stop === 'club' && state.sport && state.sport !== 'golf') s.classList.add('off');
+    if (i < now) s.classList.add('done');
+    if (i === now) s.classList.add('now');
+  });
+}
+
+function updateBreadcrumb() {
+  const bc = document.getElementById('breadcrumb');
+  const parts = [];
+  if (state.sport) parts.push(`<b>${SPORT_LABELS[state.sport]}</b>`);
+  if (state.clubType) parts.push(`<b>${CLUB_LABELS[state.clubType]}</b>`);
+  if (state.goal) {
+    const gc = getGoalConfig();
+    const g = gc && gc.goals.find(x => x.id === state.goal);
+    if (g) parts.push(`<b>${g.label}</b>`);
+  }
+  bc.innerHTML = parts.join('<i>/</i>');
+}
+
+// ============================================================
+// STEP 1–3 — SPORT, CLUB, GOAL
+// ============================================================
+function selectSport(sport) {
+  state.sport = sport; state.clubType = null; state.goal = null;
+  renderGoalScreen();
+  showScreen(sport === 'golf' ? 'club' : 'goal');
+}
+function selectClub(club) { state.clubType = club; renderGoalScreen(); showScreen('goal'); }
+
+function getGoalConfig() {
+  if (!state.sport) return null;
+  const sportConf = GOAL_CONFIG[state.sport];
+  if (!sportConf) return null;
+  return sportConf[state.clubType || 'null'] || sportConf['null'] || null;
+}
+
+function renderGoalScreen() {
+  const gc = getGoalConfig();
+  if (!gc) return;
+  document.getElementById('goal-title').textContent = gc.title;
+  document.getElementById('goal-subtitle').textContent = gc.subtitle;
+  document.getElementById('goal-grid').innerHTML = gc.goals.map((g, i) => `
+    <button class="plan-row rise" style="--d:${i + 3}" id="goal-${g.id}" onclick="selectGoal('${g.id}')">
+      <span class="n">${String(i + 1).padStart(2, '0')}</span>
+      <span><h4>${esc(g.label)}</h4><p>${esc(g.desc)}</p></span>
+      <span class="tick" aria-hidden="true"></span>
+    </button>`).join('');
+}
+
+function selectGoal(goal) {
+  state.goal = goal;
+  document.querySelectorAll('.plan-row').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('goal-' + goal);
+  if (el) el.classList.add('selected');
+  renderFinders();
+  setTimeout(() => showScreen('upload'), 260);
+}
+
+
+function goBackFromGoal() { showScreen(state.sport === 'golf' ? 'club' : 'sport'); }
+
+// ============================================================
+// STEP 4 — UPLOAD
+// ============================================================
+function renderFinders() {
+  const slots = slotsFor();
+  const wrap = document.getElementById('finders');
+  wrap.style.setProperty('--slots', slots.length);
+  wrap.className = 'finders' + (slots.length > 1 ? ' two' : '');
+  state.files = {};
+  wrap.innerHTML = slots.map(k => { const S = SLOTS[k]; return `
+    <div>
+      ${slots.length > 1 ? `<div class="slot-tag"><b>${S.title}</b><span>${S.hint}</span></div>` : ''}
+      <div class="finder" id="drop-${k}" ondragover="handleDragOver(event,'${k}')" ondragleave="handleDragLeave('${k}')" ondrop="handleDrop(event,'${k}')">
+        <input type="file" id="file-input-${k}" accept="video/*" onchange="handleFileSelect(event,'${k}')" aria-label="Choose a ${S.title.toLowerCase()} video">
+        <i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
+        <span class="rec">REC</span><span class="fps">60+ FPS</span>
+        ${S.svg ? `<svg class="angle" viewBox="0 0 76 52" aria-hidden="true">${S.svg}</svg>` : ''}
+        <h3>${slots.length > 1 ? 'Drop ' + S.title.toLowerCase() : 'Drop your<br>swing video'}</h3>
+        <p>or tap to choose a file</p>
+        <small>MP4 · MOV · AVI — up to 500 MB</small>
+      </div>
+      <div class="clip" id="clip-${k}">
+        <span class="film" aria-hidden="true"></span>
+        <div class="meta"><div id="file-name-${k}"></div><div id="file-size-${k}"></div></div>
+        <button onclick="clearFile('${k}')">Remove</button>
+      </div>
+    </div>`; }).join('');
+  document.getElementById('angle-legend').hidden = state.sport !== 'golf';
+  updateAnalyzeButton();
+}
+
+function updateAnalyzeButton() {
+  const n = Object.values(state.files).filter(Boolean).length;
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = n === 0;
+  btn.firstChild.textContent = n > 1 ? 'Analyze both ' : 'Analyze swing ';
+  const hint = document.getElementById('both-hint');
+  if (state.sport !== 'golf') { hint.innerHTML = ''; return; }
+  hint.innerHTML = n === 2 ? '<b>Both angles</b> — you\'ll get every golf metric in one report.'
+    : 'Add one angle or both. <b>Both</b> covers every metric: face-on sees rotation, down-the-line sees posture and swing path.';
+}
+
+function handleDragOver(e, k) { e.preventDefault(); document.getElementById('drop-' + k).classList.add('drag-over'); }
+function handleDragLeave(k)   { document.getElementById('drop-' + k).classList.remove('drag-over'); }
+function handleDrop(e, k) {
+  e.preventDefault();
+  document.getElementById('drop-' + k).classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file, k);
+}
+function handleFileSelect(e, k) { const file = e.target.files[0]; if (file) setFile(file, k); }
+function setFile(file, k) {
+  state.files[k] = file;
+  document.getElementById('file-name-' + k).textContent = file.name;
+  document.getElementById('file-size-' + k).textContent = formatBytes(file.size);
+  document.getElementById('clip-' + k).classList.add('visible');
+  document.getElementById('drop-' + k).classList.add('has-file');
+  updateAnalyzeButton();
+}
+function clearFile(k) {
+  state.files[k] = null;
+  document.getElementById('file-input-' + k).value = '';
+  document.getElementById('clip-' + k).classList.remove('visible');
+  document.getElementById('drop-' + k).classList.remove('has-file');
+  updateAnalyzeButton();
+}
+function formatBytes(bytes) {
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// ============================================================
+// STEP 5 — ANALYSIS
+// ============================================================
+function setProgress(p) {
+  p = Math.max(0, Math.min(100, Math.round(p || 0)));
+  document.getElementById('progress-fill').style.width = p + '%';
+  document.getElementById('proc-pct').innerHTML = p + '<sup>%</sup>';
+}
+
+function resetProcessing() {
+  ['upload', 'pose', 'analyze', 'report', 'video'].forEach((k, i) => {
+    const el = document.getElementById('pstep-' + k);
+    el.className = 'proc-step';
+    el.querySelector('.proc-step-icon').textContent = i + 1;
+  });
+  setProgress(0);
+  document.getElementById('proc-step-label').textContent = 'Starting up…';
+}
+
+async function startAnalysis() {
+  const chosen = Object.entries(state.files).filter(([, f]) => f);
+  if (!chosen.length) return;
+  resetProcessing();
+  showScreen('processing');
+  updateProcStep('upload', 'active');
+
+  const form = new FormData();
+  form.append('sport', state.sport);
+  chosen.forEach(([k, f]) => form.append(SLOTS[k].field, f));
+  if (state.clubType) form.append('club_type', state.clubType);
+  if (state.goal)     form.append('goal', state.goal);
+  if (state.captureFps) form.append('capture_fps', state.captureFps);
+
+  try {
+    const res = await fetch('/api/analyze', { method: 'POST', body: form });
+    if (!res.ok) throw new Error('Upload failed: ' + res.status);
+    const { job_id } = await res.json();
+    state.jobId = job_id;
+    updateProcStep('upload', 'done');
+    updateProcStep('pose', 'active');
+    state.pollTimer = setInterval(() => pollStatus(job_id), 1200);
+  } catch (err) {
+    showError('Upload failed: ' + err.message);
+  }
+}
+
+async function pollStatus(jobId) {
+  try {
+    const res = await fetch('/api/status/' + jobId);
+    if (res.status === 404) {
+      clearInterval(state.pollTimer);
+      showError('The server restarted while your video was processing — the job was lost. Please re-upload your video.');
+      return;
+    }
+    if (!res.ok) {
+      clearInterval(state.pollTimer);
+      showError('Server error (' + res.status + '). Please re-upload your video.');
+      return;
+    }
+    const data = await res.json();
+    setProgress(data.progress);
+    document.getElementById('proc-step-label').textContent = data.step || '';
+
+    const p = data.progress || 0;
+    if (p >= 15) { updateProcStep('upload', 'done'); updateProcStep('pose', p >= 60 ? 'done' : 'active'); }
+    if (p >= 60) { updateProcStep('pose', 'done'); updateProcStep('analyze', p >= 90 ? 'done' : 'active'); }
+    if (p >= 90) { updateProcStep('analyze', 'done'); updateProcStep('report', p >= 92 ? 'done' : 'active'); }
+    if (p >= 92) { updateProcStep('report', 'done'); updateProcStep('video', p >= 100 ? 'done' : 'active'); }
+
+    if (data.status === 'complete') {
+      clearInterval(state.pollTimer);
+      updateProcStep('video', 'done');
+      const resRes = await fetch('/api/results/' + jobId);
+      if (!resRes.ok) { showError('Could not load results (status ' + resRes.status + '). Please try again.'); return; }
+      const resData = await resRes.json();
+      setTimeout(() => { try { renderResults(resData); } catch (e) { showError('Failed to display results: ' + e.message); } }, 500);
+    } else if (data.status === 'error') {
+      clearInterval(state.pollTimer);
+      showError(data.error || 'Analysis failed');
+    }
+  } catch (err) { /* network glitch — keep polling */ }
+}
+
+function updateProcStep(key, st) {
+  const el = document.getElementById('pstep-' + key);
+  if (!el) return;
+  el.className = 'proc-step ' + st;
+  const icon = el.querySelector('.proc-step-icon');
+  if (st === 'done') icon.textContent = '✓';
+}
+
+// ============================================================
+// DEMO MODE
+// ============================================================
+async function loadDemo(sport, clubType, goal) {
+  state.sport = sport; state.clubType = clubType; state.goal = goal;
+  updateBreadcrumb();
+  resetProcessing();
+  showScreen('processing');
+  ['upload', 'pose', 'analyze'].forEach(k => updateProcStep(k, 'done'));
+  updateProcStep('report', 'active');
+  setProgress(88);
+  document.getElementById('proc-step-label').textContent = 'Loading a sample report…';
+  try {
+    const params = new URLSearchParams({ club_type: clubType || '', goal: goal || '' });
+    const res = await fetch(`/api/demo/${sport}?${params}`);
+    if (!res.ok) throw new Error(`Server returned ${res.status}`);
+    const data = await res.json();
+    data.demo = true; delete data.job_id; delete data.saved; delete data.analysis_id;
+    updateProcStep('report', 'done'); updateProcStep('video', 'done');
+    setProgress(100);
+    setTimeout(() => { try { renderResults(data); } catch (e) { showError('Failed to display results: ' + e.message); } }, 700);
+  } catch (e) {
+    showError('Demo failed — is the server running? (' + e.message + ')');
+  }
+}
+
+// ============================================================
+// STEP 6 — RESULTS
+// ============================================================
+function renderResults(data) {
+  try {
+  if (!data || !data.metrics) { showError('No results data received from server. Please try again.'); return; }
+  const gc = getGoalConfig();
+  const goalLabel = gc ? (gc.goals.find(g => g.id === data.goal) || {}).label || data.goal : data.goal;
+  const sportLabel = SPORT_LABELS[data.sport] || data.sport;
+  const clubLabel  = data.club_type ? CLUB_LABELS[data.club_type] || data.club_type : null;
+
+  const outOfRange = data.metrics.filter(m => !m.in_range);
+  const inRange    = data.metrics.filter(m => m.in_range);
+  const byKey = k => data.metrics.find(m => m.key === k);
+  // The server decides the headline fix; null means nothing important is out of range
+  // (low-priority / uncalibrated metrics never headline). Old saved results lack the key.
+  const priority = data.priority_fix_key ? byKey(data.priority_fix_key)
+    : ('priority_fix_key' in data) ? null
+    : [...outOfRange].sort((a, b) => Math.abs(b.delta) / (b.pro_avg || 1) - Math.abs(a.delta) / (a.pro_avg || 1))[0];
+  const strength = data.strength_key ? byKey(data.strength_key) : inRange[0];
+
+  const PRIO = { critical: 3, high: 2, medium: 1, low: 0 };
+  const sortedMetrics = [...data.metrics].sort((a, b) =>
+    (PRIO[b.priority] ?? 1) - (PRIO[a.priority] ?? 1) || (a.score ?? 0) - (b.score ?? 0));
+  const VIEW_LABELS = { face_on: 'Face-on', down_the_line: 'Down-the-line' };
+  const cues = data.goal_cues || [];
+  const q = data.quality || null;
+  const notes = [...(data.view_notes || []).filter(n => !(data.unavailable || []).length || !/need a (down-the-line|face-on) video/.test(n)),
+                 ...((q && q.warnings) || [])];
+  const Q_LABEL = { good: 'Good', fair: 'Fair', poor: 'Poor' };
+  const score = Math.max(0, Math.min(100, data.score || 0));
+  // one entry per uploaded video; older results carry a single video at the top level
+  const videos = (data.videos && data.videos.length) ? data.videos
+    : ((data.phases && data.phases.length) || data.annotated_video_url
+        ? [{ label: 'Your swing', url: data.annotated_video_url, fps: data.fps, phases: data.phases || [], frames_total: data.frames_total }] : []);
+  const verdict = score >= 80 ? 'Dialed in.' : score >= 60 ? (priority ? 'Close. One thing to fix.' : 'Close. Nothing major.') : score >= 40 ? 'Work to do.' : 'Back to basics.';
+
+  const readout = [
+    ['Sport', sportLabel],
+    clubLabel ? ['Club', clubLabel] : null,
+    goalLabel ? ['Goal', goalLabel] : null,
+    ['Frames', `${data.frames_detected ?? '—'} / ${data.frames_total ?? '—'}`],
+    data.view ? ['Camera', data.view === 'both' ? 'Face-on + DTL' : (VIEW_LABELS[data.view] || data.view) + (data.view_source === 'auto-detected' ? ' · auto' : '')] : null,
+    q ? ['Footage', Q_LABEL[q.level] || q.level, q.level === 'good' ? '' : (q.level === 'poor' ? 'bad' : 'warn')] : null,
+  ].filter(Boolean);
+
+  const saveStrip = data.demo ? '' : (data.saved || data.analysis_id)
+    ? `<div class="save-strip ok rise" style="--d:0"><span><b>Saved to your history</b>${data.saved_at ? ' · ' + esc(fmtDate(data.saved_at)) : ''}</span><button type="button" onclick="openHistory('${esc(data.club_type || '')}')">See your progress →</button></div>`
+    : (data.job_id ? `<div class="save-strip rise" style="--d:0"><span>Want to track this over time?</span><button type="button" onclick="openAuth('signup', { claim: '${esc(data.job_id)}', back: 'results' })">Log in to save this swing →</button></div>` : '');
+  const html = saveStrip + `
+    <div class="slab rise" style="--d:0">
+      <div class="slab-grid">
+        <div class="dial"><div class="dial-face">${renderDial(score)}<div class="dial-num"><span id="score-num">0</span><small>/100</small></div></div>
+          <div class="dial-cap">Goal readiness</div></div>
+        <div>
+          <div class="kicker">${esc(sportLabel)}${clubLabel ? ' <em>/</em> ' + esc(clubLabel) : ''}${goalLabel ? ' <em>/</em> ' + esc(goalLabel) : ''}</div>
+          <div class="verdict">${verdict}</div>
+          <p class="verdict-sub">${esc(data.summary || 'Analysis complete.')}</p>
+        </div>
+      </div>
+    </div>
+
+    <dl class="readout rise" style="--d:1">
+      ${readout.map(([k, v, c]) => `<div><dt>${k}</dt><dd class="${c || ''}">${esc(v)}</dd></div>`).join('')}
+    </dl>
+
+    ${(priority || strength) ? `
+    <div class="calls">
+      ${priority ? `<div class="call rise" style="--d:2"><div class="tagline">Fix this first</div><h3>${esc(priority.label)}</h3><p>${esc(priority.fix)}</p></div>` : '<div></div>'}
+      ${strength ? `<div class="call keep rise" style="--d:3"><div class="tagline">Keep doing this</div><h3>${esc(strength.label)}</h3>
+        <p>${strength.value}${fmtUnit(strength.unit)} — inside the ${strength.provisional ? 'target' : 'pro'} range of ${strength.pro_range[0]}–${strength.pro_range[1]}${fmtUnit(strength.unit)}.</p></div>` : ''}
+    </div>` : ''}
+
+    ${(cues.length || notes.length) ? `
+    <div class="section rise" style="--d:4">
+      <div class="section-h"><h4>${cues.length ? 'Focus for ' + esc(goalLabel || 'your goal') : 'Notes'}</h4><span>${cues.length} cue${cues.length === 1 ? '' : 's'}</span></div>
+      ${cues.length ? `<ol class="cues">${cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+      ${notes.map(n => `<div class="note ${/looks like|fps|small in the frame/.test(n) ? 'warn' : ''}">${esc(n)}</div>`).join('')}
+    </div>` : ''}
+
+    <div id="plan-check"></div>
+
+    ${renderConsistency(data.consistency)}
+
+    ${videos.length ? `
+    <div class="section rise" style="--d:5">
+      <div class="section-h"><h4>The tape</h4><span>${videos.some(v => v.url) ? 'tap a phase to jump the video' : 'phases found, by frame'}</span></div>
+      ${videos.map((v, i) => `
+        <div class="tape">
+          ${videos.length > 1 ? `<div class="tape-label">${esc(v.label)}</div>` : ''}
+          ${v.url ? `<div class="film-frame"><video id="swing-video-${i}" controls playsinline preload="metadata" src="${esc(v.url)}">Your browser does not support HTML5 video.</video></div>` : ''}
+          ${(v.swings && v.swings.length > 1) ? `<div class="swing-pick" role="tablist" aria-label="Pick a swing"><span>${v.swings.length} swings</span><button type="button" role="tab" class="on" onclick="selectSwing(${i}, -1, this)">All swings<i>typical</i></button>${v.swings.map(sw => `<button type="button" role="tab" onclick="selectSwing(${i}, ${sw.n - 1}, this)">Swing ${sw.n}</button>`).join('')}</div>` : ''}
+          <div id="tl-${i}">${v.phases && v.phases.length ? renderTimeline(Object.assign({}, v, (v.swings && v.swings.length > 1) ? (sw => ({ range: [sw.start, sw.end] }))(v.swings.find(x => x.representative) || v.swings[0]) : {}), i) : ''}</div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    ${renderBallFlight(videos)}
+
+    ${renderShotTags(data, videos)}
+
+    <div class="section rise" style="--d:6">
+      <div class="section-h"><h4>Every measurement</h4><span id="ledger-sub">${data.metrics.some(m => m.swing_values && m.swing_values.length > 1) ? 'typical value across your swings' : 'sorted by what matters for your goal'}</span></div>
+      <div class="ledger-head"><span>Metric</span><span>Value</span><span>Against the target</span><span style="text-align:right">Score</span></div>
+      <div id="ledger">${sortedMetrics.map(m => renderMetricCard(m)).join('')}</div>
+      ${(data.unavailable || []).map(u => `
+        <div class="row off"><div class="row-main">
+          <div class="m-left"><div class="m-name">${esc(u.label)}</div></div>
+          <div class="reason">Not measured — ${esc(u.reason)}</div>
+        </div></div>`).join('')}
+    </div>`;
+
+  document.getElementById('results-content').innerHTML = html;
+  state.lastReport = data;
+  RESULTS.videos = videos; RESULTS.metrics = data.metrics; RESULTS.sorted = sortedMetrics; RESULTS.loop = {};
+  setTimeout(() => videos.forEach((v, i) => {
+    const el = document.getElementById('swing-video-' + i);
+    if (el) el.addEventListener('timeupdate', () => {
+      const L = RESULTS.loop[i];
+      if (L && (el.currentTime > L[1] + 0.05 || el.currentTime < L[0] - 0.3)) { el.currentTime = L[0]; }
+    });
+  }), 0);
+  RESULTS.kind = data.club_type === 'putter' ? 'putter' : 'full'; RESULTS.sport = data.sport || state.sport;
+  fillDrillLinks();
+  loadShotTags(data);
+  loadPlanCheck(data);
+  showScreen('results');
+  requestAnimationFrame(() => animateScore(score));
+  } catch (e) {
+    showError('Could not display results: ' + e.message);
+  }
+}
+
+// Score dial: a 180° protractor with a red-to-green band and a swinging needle
+function renderDial(score) {
+  const cx = 160, cy = 160, R = 132;
+  const pt = (deg, r) => [cx + r * Math.cos(Math.PI * (1 - deg / 180)), cy - r * Math.sin(Math.PI * (1 - deg / 180))];
+  const arc = (a0, a1, r) => { const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+  let ticks = '';
+  for (let s = 0; s <= 100; s += 5) {
+    const maj = s % 25 === 0, a = s * 1.8, [x0, y0] = pt(a, R + 6), [x1, y1] = pt(a, R + (maj ? 22 : 14));
+    ticks += `<line class="tk${maj ? ' maj' : ''}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`;
+  }
+  return `<svg viewBox="0 -20 320 200" aria-label="Score ${score} out of 100">
+    <path class="band" d="${arc(0, 72, R - 10)}" stroke="#FF5B1F" opacity=".9"/>
+    <path class="band" d="${arc(72, 126, R - 10)}" stroke="#C98A12" opacity=".9"/>
+    <path class="band" d="${arc(126, 180, R - 10)}" stroke="#2F9A60" opacity=".9"/>
+    ${ticks}
+    <g class="needle" id="score-needle" style="transform:rotate(-90deg)"><line x1="160" y1="160" x2="160" y2="44"/><circle cx="160" cy="160" r="9"/></g>
+  </svg>`;
+}
+
+function animateScore(score) {
+  const needle = document.getElementById('score-needle');
+  if (needle) setTimeout(() => { needle.style.transform = `rotate(${-90 + score * 1.8}deg)`; }, 120);
+  const num = document.getElementById('score-num');
+  if (!num) return;
+  const t0 = performance.now(), dur = 1400;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    num.textContent = Math.round(score * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Phases placed at their real frame on an axis; labels alternate above/below so close phases don't collide
+function renderTimeline(data, vi = 0) {
+  const total = Math.max(data.frames_total || 0, ...data.phases.map(p => p.frame + 1));
+  // several swings in one clip: zoom the axis to the swing being shown
+  const r0 = data.range ? data.range[0] : 0, r1 = data.range ? data.range[1] : total;
+  const fps = data.fps || 30, click = !!(data.url || data.annotated_video_url);
+  const pins = data.phases.map((ph, i) => {
+    const x = Math.max(4, Math.min(96, (ph.frame - r0) / Math.max(1, r1 - r0) * 100));
+    const edge = x < 15 ? ' l' : (x > 85 ? ' r' : '');
+    return `<div class="ph ${i % 2 ? 'dn' : 'up'}${edge}${click ? ' click' : ''}" style="left:${x}%"
+      ${click ? `onclick="jumpToPhase(${ph.frame}, ${fps}, ${vi}, ${ph.t != null ? ph.t : 'null'})" role="button" tabindex="0" aria-label="Jump to ${esc(PHASE_NAMES[ph.name] || ph.name)}"` : ''}>
+      <span class="lab"><b>${esc(PHASE_NAMES[ph.name] || ph.name.replace(/_/g, ' '))}</b><span>f${ph.frame} · ${(ph.frame / fps).toFixed(2)}s</span></span>
+      <span class="stem"></span><span class="pin"></span></div>`;
+  }).join('');
+  return `<div class="timeline"><div class="ticks"></div><div class="axis"></div>${pins}
+    <div class="ends"><span>f${r0}</span><span>f${r1}</span></div></div>`;
+}
+
+function renderMetricCard(m) {
+  const U = fmtUnit(m.unit);
+  const inRange = m.in_range;
+  const score = (m.score != null) ? m.score : (inRange ? 100 : 0);
+  const isWarn = !inRange && score >= 60;
+  const st = inRange ? 'st-in' : (isWarn ? 'st-warn' : 'st-out');
+  const stWord = inRange ? 'In range' : (isWarn ? 'Close' : 'Outside');
+  const deltaSign = m.delta > 0 ? '+' : '';
+  const better = m.higher_is_better === false ? m.delta < 0 : m.delta > 0;
+  const dl = m.delta === 0 ? 'neu' : (better ? 'pos' : 'neg');
+  const { valPct, losPct, hisPct, avgPct, minLabel, maxLabel } = calcGauge(m);
+  const key = (m.priority === 'critical' || m.priority === 'high');
+
+  return `
+    <div class="row">
+      <div class="row-main">
+        <div class="m-left">
+          <div class="m-name">${esc(m.label)}</div>
+          <div class="m-flags">${key ? '<span class="flag key">Key for your goal</span>' : ''}${m.provisional ? '<span class="flag prov" title="Provisional target — not yet backed by a cited study or our own reference swings.">Provisional target</span>' : ''}</div>
+          ${proPctText(m) ? `<div class="m-swings" style="color:var(--ink-2)">${esc(proPctText(m))}</div>` : ''}
+          ${(m.swing_values && m.swing_values.length > 1) ? `<div class="m-swings">${m.swing_values.length} swings: ${m.swing_values.map(v => esc(String(v))).join(' · ')}${m.spread != null ? ` · spread ±${m.spread}${esc(U.trim())}` : ''}</div>` : ''}
+          <button class="why" onclick="toggleInsight(this)"><span>Why it matters · fix</span><span class="toggle-arrow">＋</span></button>${!inRange ? `<button class="drill-link" data-metric="${esc(String(m.key).split('__')[0])}" data-when="${m.value > m.pro_range[1] ? 'high' : 'low'}"></button>` : ''}
+          <div class="insight-body">
+            <div><h5>What it measures</h5><p>${esc(m.explanation)}</p></div>
+            ${m.fix ? `<div class="fix"><h5>Fix</h5><p>${esc(m.fix)}</p></div>` : ''}
+          </div>
+        </div>
+        <div class="m-val ${st}">${m.value}<small>${esc(U.trim())}</small><span class="dl ${dl}">${deltaSign}${m.delta}${esc(U)} vs avg</span></div>
+        <div class="scale ${st}">
+          <div class="rail"></div>
+          <div class="band" style="left:${losPct}%;width:${Math.max(1, hisPct - losPct)}%"></div>
+          <div class="avg" style="left:${avgPct}%"></div>
+          <div class="pt" style="left:${valPct}%"></div>
+          <div class="lims"><span>${minLabel}${esc(U)}</span><b>${m.pro_range[0]}–${m.pro_range[1]}${esc(U)}</b><span>${maxLabel}${esc(U)}</span></div>
+        </div>
+        <div class="m-st ${st}"><b>${score}</b>${stWord}</div>
+      </div>
+    </div>`;
+}
+
+// Units: a degree sign for angles, symbols tight (:1, ×, %), a space before word units
+function fmtUnit(u) {
+  if (!u) return '';
+  if (u === 'degrees' || u === '°') return '°';
+  if (/^(:1|×|x|%)$/.test(u)) return u;
+  return ' ' + u;
+}
+
+function calcGauge(m) {
+  const lo = m.pro_range[0], hi = m.pro_range[1];
+  const pad = (hi - lo) * 0.6 || 1;
+  const displayMin = Math.min(m.value, lo) - pad;
+  const displayMax = Math.max(m.value, hi) + pad;
+  const pct = v => Math.max(0, Math.min(100, (v - displayMin) / (displayMax - displayMin) * 100));
+  return { valPct: pct(m.value), losPct: pct(lo), hisPct: pct(hi), avgPct: pct(m.pro_avg),
+           minLabel: Math.round(displayMin), maxLabel: Math.round(displayMax) };
+}
+
+function toggleInsight(btn) {
+  const body = btn.nextElementSibling;
+  body.classList.toggle('open');
+  btn.querySelector('.toggle-arrow').textContent = body.classList.contains('open') ? '－' : '＋';
+}
+
+function jumpToPhase(frameIdx, fps, vi = 0, t = null) {
+  const video = document.getElementById('swing-video-' + vi);
+  if (!video) return;
+  video.currentTime = (t != null) ? t + 0.02 : frameIdx / (fps || 30);
+  video.pause();
+  video.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ============================================================
+// ERROR
+// ============================================================
+function showError(msg) {
+  document.getElementById('results-content').innerHTML = `
+    <div class="err">
+      <div class="kicker">Analysis stopped <em>/</em> nothing was scored</div>
+      <div class="h-giant">No read.</div>
+      <p>${esc(msg)}</p>
+    </div>`;
+  showScreen('results');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+// ============================================================
+// DRILL FIGURES — a small parametric golfer drawn in SVG.
+// Each pose is a handful of numbers (lean, knee flex, hip shift, hand
+// position, club angle, shoulder turn...). Drills list key poses over time;
+// we ease between them so the motion reads like a coach demonstrating.
+// Two cameras, same as the analysis: 'dtl' (behind, golfer in profile facing
+// right toward the ball) and 'fo' (face-on, right-handed golfer facing us,
+// target to the screen right).
+// ============================================================
+const FIG = (() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const G = 214;                        // ground line
+  const rad = d => d * Math.PI / 180;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  // ---------- pose libraries ----------
+  // dtl: hx/hy hip offset from base, knee (deg), tilt (spine from vertical, deg),
+  //      ax/ay hands relative to shoulder, club (shaft direction, deg, 0 = →, 90 = ↓)
+  const DTL = {
+    stand:     { hx: 10, hy: -8, tilt: 3,  ax: 4,   ay: 56,  club: 90,  cl: 1 },
+    address:   { hx: 0,  hy: 0,  tilt: 32, ax: 12,  ay: 54,  club: 61,  cl: 1 },
+    half_back: { hx: -1, hy: 0,  tilt: 32, ax: -12, ay: 40,  club: 205, cl: .45 },
+    top:       { hx: -2, hy: 0,  tilt: 33, ax: -16, ay: -14, club: 176, cl: .85 },
+    pump:      { hx: 0,  hy: 0,  tilt: 32, ax: -12, ay: 34,  club: 145, cl: .75 },
+    delivery:  { hx: 1,  hy: 0,  tilt: 32, ax: -4,  ay: 46,  club: 135, cl: .8 },
+    impact:    { hx: 1,  hy: 0,  tilt: 30, ax: 14,  ay: 54,  club: 62,  cl: 1 },
+    early_ext: { hx: 14, hy: -7, tilt: 22, ax: 18,  ay: 52,  club: 60,  cl: 1 },
+    ott:       { hx: 1,  hy: 0,  tilt: 32, ax: 14,  ay: 26,  club: 105, cl: .8 },
+    finish:    { hx: 6,  hy: -5, tilt: 8,  ax: -20, ay: -12, club: 200, cl: .8 },
+  };
+  // fo: sh/hp shoulder & hip turn (deg, + = away from target), phi hands angle
+  //     around the chest (0 = hanging, + = back), hinge wrist set (deg),
+  //     headX head shift, feet half-width, lead (extra lead-foot offset),
+  //     rock shoulder-line tilt (deg, putting), lift lead-heel lift
+  const FO = {
+    address:  { sh: 0,   hp: 0,   phi: -3,   hinge: -6,  headX: 0, feet: 22, lead: 0, rock: 0, lift: 0 },
+    half_back:{ sh: 45,  hp: 20,  phi: 80,   hinge: 90,  headX: -1 },
+    top:      { sh: 90,  hp: 45,  phi: 128,  hinge: 108, headX: -2 },
+    down:     { sh: 60,  hp: 0,   phi: 80,   hinge: 85,  headX: -2 },
+    impact:   { sh: 5,   hp: -35, phi: -6,   hinge: -6,  headX: -3 },
+    finish:   { sh: -90, hp: -60, phi: -132, hinge: -95, headX: 2 },
+    sway_top: { sh: 70,  hp: 25,  phi: 128,  hinge: 108, headX: -14 },
+    // putting
+    p_addr:   { sh: 0, hp: 0, phi: 0,   hinge: 0, headX: 0, feet: 16, rock: 0, putter: 1 },
+    p_back:   { sh: 0, hp: 0, phi: 14,  hinge: 0, headX: 0, feet: 16, rock: 9, putter: 1 },
+    p_thru:   { sh: 0, hp: 0, phi: -17, hinge: 0, headX: 0, feet: 16, rock: -11, putter: 1 },
+    p_peek:   { sh: 0, hp: 0, phi: -17, hinge: 0, headX: 7, feet: 16, rock: -11, putter: 1 },
+    // arms crossed, club across chest (turn drill)
+    x_addr:   { sh: 0,   hp: 0,   cross: 1, headX: 0 },
+    x_back:   { sh: 90,  hp: 40,  cross: 1, headX: -1 },
+    x_thru:   { sh: -90, hp: -55, cross: 1, headX: 1 },
+  };
+  const FO_DEF = { sh: 0, hp: 0, phi: 0, hinge: 0, headX: 0, feet: 22, lead: 0, rock: 0, lift: 0, cross: 0, putter: 0 };
+  const DTL_DEF = { hx: 0, hy: 0, tilt: 30, ax: 12, ay: 54, club: 61, cl: 1, noClub: 0, spineClub: 0 };
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // two-link joint: from a to b with segment lengths l1,l2, bending to `side` (+1/-1)
+  function ik(a, b, l1, l2, side) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    let d = Math.hypot(dx, dy);
+    d = Math.min(d, l1 + l2 - 0.01);
+    const ang = Math.atan2(dy, dx);
+    const c = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+    const off = Math.acos(c) * side;
+    return [a[0] + l1 * Math.cos(ang + off), a[1] + l1 * Math.sin(ang + off)];
+  }
+  const P = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+
+  // ---------- geometry for one pose ----------
+  function dtlGeom(p, cfg) {
+    const ank = [104, G - 2];
+    const hip = [90 + p.hx, 128 + p.hy];
+    const knee = ik(ank, hip, 46, 46, 1);                 // knee bends toward the ball (+x)
+    const t = rad(p.tilt);
+    const sh = [hip[0] + 62 * Math.sin(t), hip[1] - 62 * Math.cos(t)];
+    const n = t + rad(22);                                // neck leans a little further than the spine
+    const head = [sh[0] + 15 * Math.sin(n), sh[1] - 15 * Math.cos(n)];
+    const hand = [sh[0] + p.ax, sh[1] + p.ay];
+    const elb = ik(sh, hand, 28, 28, hand[0] < sh[0] ? 1 : -1);
+    const c = rad(p.club);
+    const head2 = [hand[0] + 98 * p.cl * Math.cos(c), hand[1] + 98 * p.cl * Math.sin(c)];
+    return { ank, hip, knee, sh, head, hand, elb, clubEnd: head2 };
+  }
+  function foGeom(p) {
+    const cx = 120;
+    const hipC = [cx + 0.8 * p.headX * 0.3, 128];
+    // turned segments look narrower (never vanish completely: the far shoulder peeks out)
+    const hw = 14 * Math.max(.4, Math.abs(Math.cos(rad(p.hp)))), sw = 23 * Math.max(.42, Math.abs(Math.cos(rad(p.sh))));
+    // full-swing shoulder plane tilts with the turn: lead shoulder low at the top, high at the finish
+    const rock = rad((p.rock || 0) + 0.28 * p.sh);
+    const shC = [cx + p.headX * 0.5, 70];
+    const shL = [shC[0] - sw * Math.cos(rock), shC[1] - sw * Math.sin(rock)];   // trail (screen left)
+    const shR = [shC[0] + sw * Math.cos(rock), shC[1] + sw * Math.sin(rock)];   // lead
+    const hipL = [hipC[0] - hw, hipC[1]], hipR = [hipC[0] + hw, hipC[1]];
+    const fL = [cx - p.feet, G - 2], fR = [cx + p.feet + (p.lead || 0), G - 2 - (p.lift || 0)];
+    const kL = ik(hipL, fL, 44, 44, 1), kR = ik(hipR, fR, 44, 44, -1);
+    const head = [cx + p.headX, 50];
+    // hands swing on a circle around the upper chest
+    const phi = rad(p.phi), r = 54;
+    const piv = [shC[0], shC[1] + 2];
+    const hand = [piv[0] - r * Math.sin(phi), piv[1] + r * Math.cos(phi)];
+    const armDir = Math.atan2(hand[1] - piv[1], hand[0] - piv[0]);
+    const c = armDir + rad(p.hinge);
+    const L = p.putter ? 82 : 90;
+    const clubEnd = [hand[0] + L * Math.cos(c), hand[1] + L * Math.sin(c)];
+    const eL = ik(shL, hand, 29, 29, 1), eR = ik(shR, hand, 29, 29, -1);
+    return { head, shL, shR, shC, hipL, hipR, hipC, kL, kR, fL, fR, hand, eL, eR, clubEnd };
+  }
+
+  // ---------- props ----------
+  function drawProps(g, view, props, geo0, bx) {
+    const pg = el('g', { class: 'fig-props' }, g);
+    (props || []).forEach(pr => {
+      if (pr === 'chair' && view === 'dtl') {
+        const x = geo0.hip[0] - 15;
+        el('path', { d: `M${x} 120 L${x} 152 M${x - 26} 152 L${x} 152 M${x - 24} 152 L${x - 24} ${G} M${x - 2} 152 L${x - 2} ${G}`, class: 'prop' }, pg);
+      }
+      if (pr === 'wall' && view === 'dtl') {
+        el('rect', { x: geo0.hip[0] - 22, y: 70, width: 7, height: G - 70, class: 'prop-fill' }, pg);
+      }
+      if (pr === 'stick_head' && view === 'fo') {
+        el('line', { x1: 141, y1: 22, x2: 147, y2: G, class: 'stick' }, pg);
+      }
+      if (pr === 'tees_gate') {
+        el('path', { d: `M${bx - 9} ${G} l0 -7 M${bx + 9} ${G} l0 -7`, class: 'tee' }, pg);
+      }
+      if (pr === 'tees_ladder') {
+        el('path', { d: `M${bx - 26} ${G} l0 -7 M${bx + 32} ${G} l0 -7`, class: 'tee' }, pg);
+      }
+      if (pr === 'coin') {
+        el('ellipse', { cx: bx, cy: G - 1.5, rx: 6, ry: 2.2, class: 'coin' }, pg);
+      }
+    });
+  }
+
+  // ---------- one frame ----------
+  function draw(svg, view, p, opts) {
+    const g = svg.querySelector('.fig-body');
+    g.innerHTML = '';
+    const club = !p.noClub && !p.cross;
+    if (view === 'dtl') {
+      const k = dtlGeom(p);
+      el('path', { d: `M${P(k.ank)} L${P(k.knee)} L${P(k.hip)}`, class: 'limb' }, g);
+      el('path', { d: `M${k.ank[0] - 6} ${G - 1} l18 0`, class: 'foot' }, g);
+      el('path', { d: `M${P(k.hip)} L${P(k.sh)}`, class: 'torso' }, g);
+      el('circle', { cx: k.head[0], cy: k.head[1], r: 10, class: 'headc' }, g);
+      if (p.spineClub > .5) {   // club held along the back: touches head, upper back, tailbone
+        const t = rad(p.tilt), ux = Math.sin(t), uy = -Math.cos(t), bx = -Math.cos(t) * 11, by = -Math.sin(t) * 11;
+        const a = [k.hip[0] + bx - ux * 10, k.hip[1] + by - uy * 10], b = [k.hip[0] + bx + ux * 96, k.hip[1] + by + uy * 96];
+        el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'club' }, g);
+        const grip = [k.hip[0] + bx + ux * 80, k.hip[1] + by + uy * 80];
+        const e = ik(k.sh, grip, 18, 18, -1);
+        el('path', { d: `M${P(k.sh)} L${P(e)} L${P(grip)}`, class: 'limb thin' }, g);
+      } else {
+        el('path', { d: `M${P(k.sh)} L${P(k.elb)} L${P(k.hand)}`, class: 'limb' }, g);
+        if (club) el('line', { x1: k.hand[0], y1: k.hand[1], x2: k.clubEnd[0], y2: k.clubEnd[1], class: 'club' }, g);
+      }
+      if (opts.hipMark) el('circle', { cx: k.hip[0], cy: k.hip[1], r: 4, class: 'mark' }, g);
+      return k;
+    }
+    const k = foGeom(p);
+    el('path', { d: `M${P(k.fL)} L${P(k.kL)} L${P(k.hipL)} L${P(k.hipR)} L${P(k.kR)} L${P(k.fR)}`, class: 'limb' }, g);
+    el('path', { d: `M${k.fL[0] - 9} ${G - 1} l12 0 M${k.fR[0] - 3} ${k.fR[1] + 1} l12 0`, class: 'foot' }, g);
+    el('path', { d: `M${P([(k.hipL[0] + k.hipR[0]) / 2, k.hipC[1]])} L${P(k.shC)}`, class: 'torso' }, g);
+    el('path', { d: `M${P(k.shL)} L${P(k.shR)}`, class: 'limb' }, g);
+    el('circle', { cx: k.head[0], cy: k.head[1], r: 10, class: 'headc' }, g);
+    if (p.cross) {
+      // arms crossed on the chest holding a club against the shoulders
+      el('line', { x1: k.shC[0] - 48, y1: k.shC[1] + 4, x2: k.shC[0] + 48, y2: k.shC[1] + 4, class: 'ghost' }, g);
+      const len = 48 * Math.max(.4, Math.abs(Math.cos(rad(p.sh)))), dx = (k.shR[0] - k.shL[0]), dy = (k.shR[1] - k.shL[1]), m = Math.hypot(dx, dy) || 1;
+      el('line', { x1: k.shC[0] - len * dx / m, y1: k.shC[1] + 4 - len * dy / m, x2: k.shC[0] + len * dx / m, y2: k.shC[1] + 4 + len * dy / m, class: 'club' }, g);
+      el('path', { d: `M${P(k.shL)} L${k.shC[0] + 6} ${k.shC[1] + 16} M${P(k.shR)} L${k.shC[0] - 6} ${k.shC[1] + 16}`, class: 'limb thin' }, g);
+    } else {
+      el('path', { d: `M${P(k.shL)} L${P(k.eL)} L${P(k.hand)} L${P(k.eR)} L${P(k.shR)}`, class: 'limb thin' }, g);
+      if (club) el('line', { x1: k.hand[0], y1: k.hand[1], x2: k.clubEnd[0], y2: k.clubEnd[1], class: 'club' }, g);
+    }
+    if (opts.headMark) el('circle', { cx: k.head[0], cy: k.head[1], r: 16, class: 'ring' }, g);
+    return k;
+  }
+
+  function poseAt(anim, time) {
+    const lib = anim.view === 'dtl' ? DTL : FO, def = anim.view === 'dtl' ? DTL_DEF : FO_DEF;
+    const keys = anim.keys;
+    const full = k => Object.assign({}, def, anim.base || {}, lib[k.pose] || {}, k.set || {});
+    const T = keys[keys.length - 1].t;
+    const t = time % T;
+    let i = 0;
+    while (i < keys.length - 2 && keys[i + 1].t <= t) i++;
+    const a = keys[i], b = keys[i + 1];
+    const u = b.t > a.t ? ease(Math.min(1, (t - a.t) / (b.t - a.t))) : 1;
+    const pa = full(a), pb = full(b), out = {};
+    for (const key in pa) out[key] = typeof pa[key] === 'number' ? lerp(pa[key], pb[key] ?? pa[key], u) : pa[key];
+    // hold boolean-ish flags from the nearer key
+    ['spineClub', 'cross', 'noClub'].forEach(f => { out[f] = (u < .5 ? pa[f] : pb[f]) || 0; });
+    const cap = (u < .5 ? a : b).say || a.say || '';
+    let beat = '';
+    (anim.beats || []).forEach(bt => { if (t >= bt.t && t < bt.t + (bt.d || .22)) beat = bt.say; });
+    return { p: out, cap, beat, t, T };
+  }
+
+  function mount(container, anim, title) {
+    const svg = el('svg', { viewBox: '0 0 240 240', class: 'fig', role: 'img', 'aria-label': title || 'Drill demonstration' });
+    el('line', { x1: 8, y1: G, x2: 232, y2: G, class: 'ground' }, svg);
+    if (anim.view === 'dtl') el('text', { x: 10, y: 20, class: 'fig-tag' }, svg).textContent = 'DOWN-THE-LINE';
+    else el('text', { x: 10, y: 20, class: 'fig-tag' }, svg).textContent = 'FACE-ON';
+    const ballX = anim.ball === false ? null : (anim.view === 'dtl' ? 0 : 140);
+    const propsG = el('g', {}, svg);
+    el('g', { class: 'fig-body' }, svg);
+    const ball = el('circle', { r: 3.6, class: 'ball' }, svg);
+    const cap = el('text', { x: 120, y: 234, class: 'fig-cap', 'text-anchor': 'middle' }, svg);
+    const beat = el('text', { x: 230, y: 22, class: 'fig-beat', 'text-anchor': 'end' }, svg);
+    container.appendChild(svg);
+    // place the ball where the club rests at the first key
+    const first = poseAt(anim, 0).p;
+    const geo0 = anim.view === 'dtl' ? dtlGeom(first) : foGeom(first);
+    drawProps(propsG, anim.view, anim.props, geo0, geo0.clubEnd[0] + (anim.view === 'dtl' ? 3 : 1));
+    if (anim.ball === false || first.spineClub || first.cross || first.noClub) ball.setAttribute('display', 'none');
+    else if (anim.view === 'dtl') { ball.setAttribute('cx', geo0.clubEnd[0] + 3); ball.setAttribute('cy', G - 3.6); }
+    else { ball.setAttribute('cx', geo0.clubEnd[0] + 1); ball.setAttribute('cy', G - 3.6); }
+    if ((anim.props || []).includes('coin')) ball.setAttribute('display', 'none');
+
+    const state = { t0: performance.now(), raf: 0, paused: false, svg };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(now) {
+      const f = poseAt(anim, (now - state.t0) / 1000);
+      draw(svg, anim.view, f.p, anim);
+      cap.textContent = f.cap;
+      beat.textContent = f.beat;
+      if (!reduce && !state.paused) state.raf = requestAnimationFrame(frame);
+    }
+    if (reduce) {      // still image at the key position
+      const k = anim.keys.find(x => x.key) || anim.keys[Math.min(1, anim.keys.length - 1)];
+      state.t0 = performance.now() - k.t * 1000;
+    }
+    state.raf = requestAnimationFrame(frame);
+    state.stop = () => cancelAnimationFrame(state.raf);
+    state.toggle = () => { state.paused = !state.paused; if (!state.paused) { state.t0 = performance.now() - (state.pausedAt || 0); state.raf = requestAnimationFrame(frame); } else { state.pausedAt = performance.now() - state.t0; } return state.paused; };
+    state.renderAt = sec => { const f = poseAt(anim, sec); draw(svg, anim.view, f.p, anim); cap.textContent = f.cap; beat.textContent = f.beat; };
+    return state;
+  }
+  return { mount, poseAt, DTL, FO };
+})();
+
+// ============================================================
+// DRILL LIBRARY SCREEN
+// ============================================================
+const DRILLS = { data: null, figs: [], filter: 'all', metric: null, when: null, kind: null, from: 'sport' };
+
+// ============================================================
+// RESULTS EXTRAS — consistency, swing picker, drill links
+// ============================================================
+const RESULTS = { videos: [], kind: 'full', sport: 'golf' };
+
+function renderConsistency(c) {
+  if (!c || !c.metrics || !c.metrics.length) return '';
+  const n = (c.swings || []).reduce((a, b) => a + b, 0);
+  const rows = c.metrics.map(r => {
+    const U = fmtUnit(r.unit);
+    const max = Math.max(r.spread, r.pro_spread * 3) * 1.05;
+    const you = Math.min(100, r.spread / max * 100), pro = r.pro_spread / max * 100;
+    return `<div class="cons-row">
+      <div class="nm">${esc(r.label)}<small>${r.values.map(v => esc(String(v))).join(' · ')}</small></div>
+      <div class="cons-bar" title="Your spread ±${r.spread}${esc(U.trim())}; pros ±${r.pro_spread}${esc(U.trim())}">
+        <div class="rail"></div><div class="you ${r.ratio > 1.5 ? 'out' : ''}" style="left:0;width:${Math.max(1, you)}%"></div>
+        <div class="pro" style="left:${pro}%"></div><span class="lbl" style="left:${pro}%">pros ±${r.pro_spread}</span>
+      </div>
+      <div class="sc">${r.score}</div></div>`;
+  }).join('');
+  return `
+    <div class="section rise" style="--d:4">
+      <div class="section-h"><h4>Consistency</h4><span>${n} swings compared</span></div>
+      <div class="cons">
+        <div class="cons-score"><b>${c.score != null ? c.score : '—'}</b><span>repeatability / 100</span></div>
+        <div>${rows}<p class="cons-note">${esc(c.note || '')} Bar = how much the metric varied between your swings; green tick = the pros' swing-to-swing spread.</p></div>
+      </div>
+    </div>`;
+}
+
+function selectSwing(vi, si, btn) {
+  const v = RESULTS.videos[vi]; if (!v || !v.swings) return;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  const sw = si >= 0 ? v.swings[si] : (v.swings.find(x => x.representative) || v.swings[0]);
+  // timeline + video
+  const vv = Object.assign({}, v, { phases: sw.phases.map(p => Object.assign({ conf: 1 }, p)), range: [sw.start, sw.end] });
+  document.getElementById('tl-' + vi).innerHTML = renderTimeline(vv, vi);
+  const el = document.getElementById('swing-video-' + vi);
+  if (si >= 0 && sw.t0 != null) {
+    RESULTS.loop[vi] = [sw.t0, sw.t1];
+    if (el) { el.currentTime = sw.t0; el.play().catch(() => {}); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  } else {
+    delete RESULTS.loop[vi];
+    const addr = sw.phases.find(p => p.name === 'address');
+    if (addr) jumpToPhase(addr.frame, v.fps, vi, addr.t);
+  }
+  // measurements: that swing's own numbers, or the typical (median) ones
+  const ledger = document.getElementById('ledger'), sub = document.getElementById('ledger-sub');
+  if (!ledger) return;
+  if (si < 0) {
+    ledger.innerHTML = RESULTS.sorted.map(m => renderMetricCard(m)).join('');
+    if (sub) sub.textContent = 'typical value across your swings';
+  } else {
+    const multi = RESULTS.videos.length > 1;
+    const one = RESULTS.sorted.map(m => {
+      const [base, suffix] = String(m.key).split('__');
+      const mine = suffix ? suffix === v.view : (!multi || !m.view || m.view === v.view);
+      if (!mine) return m;
+      if (!(base in (sw.values || {}))) return Object.assign({}, m, { _off: true });
+      const val = sw.values[base];
+      const [lo, hi] = m.pro_range;
+      const inR = lo <= val && val <= hi;
+      return Object.assign({}, m, { value: val, in_range: inR, delta: Math.round((val - m.pro_avg) * 10) / 10,
+        score: metricScore(val, m), pro_pct: m.shape ? Math.round(proPct(val, distOf(m))) : null, swing_values: null, spread: null });
+    });
+    ledger.innerHTML = one.filter(m => !m._off).map(m => renderMetricCard(m)).join('') +
+      one.filter(m => m._off).map(m => `<div class="row off"><div class="row-main"><div class="m-left"><div class="m-name">${esc(m.label)}</div></div><div class="reason">Not measured on this swing — the typical value is ${m.value}${esc(fmtUnit(m.unit))}</div></div></div>`).join('');
+    if (sub) sub.textContent = `swing ${sw.n} only${multi ? ` (${VIEW_WORDS_JS[v.view] || 'this'} video)` : ''}`;
+  }
+  fillDrillLinks();
+}
+const VIEW_WORDS_JS = { face_on: 'face-on', down_the_line: 'down-the-line' };
+// Same rules as core/scoring.py — keep them in step.
+const PCTS = [5, 10, 25, 50, 75, 90, 95];
+function estDist(lo, hi, avg) {
+  if (avg == null || avg < lo || avg > hi) avg = (lo + hi) / 2;
+  const wl = Math.max(avg - lo, 1e-6), wu = Math.max(hi - avg, 1e-6);
+  const z = { 5: -1.645, 10: -1.2816, 25: -0.674, 50: 0, 75: 0.674, 90: 1.2816, 95: 1.645 };
+  const d = {}; PCTS.forEach(p => d['p' + p] = avg + (z[p] / 1.2816) * (z[p] < 0 ? wl : wu)); return d;
+}
+function distOf(m) { return (m.pro_dist && PCTS.every(p => ('p' + p) in m.pro_dist)) ? m.pro_dist : estDist(m.pro_range[0], m.pro_range[1], m.pro_avg); }
+function interp(x, xs, ys) { for (let i = 0; i < xs.length - 1; i++) if (x >= xs[i] && x <= xs[i + 1]) return ys[i] + (ys[i + 1] - ys[i]) * (xs[i + 1] > xs[i] ? (x - xs[i]) / (xs[i + 1] - xs[i]) : 0); return ys[ys.length - 1]; }
+function proPct(v, d) {
+  const pts = PCTS.map(p => [d['p' + p], p]);
+  if (v <= pts[0][0]) return Math.max(0, 5 - 5 * (pts[0][0] - v) / Math.max(pts[2][0] - pts[0][0], 1e-6));
+  if (v >= pts[6][0]) return Math.min(100, 95 + 5 * (v - pts[6][0]) / Math.max(pts[6][0] - pts[4][0], 1e-6));
+  for (let i = 0; i < 6; i++) { const [v0, q0] = pts[i], [v1, q1] = pts[i + 1]; if (v >= v0 && v <= v1) return q0 + (q1 - q0) * (v1 > v0 ? (v - v0) / (v1 - v0) : 0); }
+  return 50;
+}
+function metricScore(v, m) {
+  let shape = m.shape;
+  if (!shape) shape = (m.higher_is_better === false && m.pro_range[0] === 0) ? 'fault_high' : 'style';
+  const d = distOf(m);
+  if (shape === 'fault_high' || shape === 'fault_low') {
+    const hiSide = shape === 'fault_high', sg = hiSide ? 1 : -1;
+    let a = [0, sg * (d[hiSide ? 'p75' : 'p25'] - d.p50), sg * (d[hiSide ? 'p90' : 'p10'] - d.p50), sg * (d[hiSide ? 'p95' : 'p5'] - d.p50)];
+    a = a.map((x, i) => i ? Math.max(x, 1e-6 * (i + 1)) : 0);
+    const x = sg * (v - d.p50);
+    if (x <= 0) return 100;
+    if (x <= a[3]) return Math.round(interp(x, a, [100, 85, 65, 50]));
+    return Math.round(Math.max(0, 50 * (1 - (x - a[3]) / (1.5 * a[3]))));
+  }
+  const up = v >= d.p50;
+  let a = (up ? [d.p75, d.p90, d.p95] : [d.p25, d.p10, d.p5]).map(q => Math.abs(q - d.p50));
+  a = a.map((x, i) => Math.max(x, 1e-6 * (i + 1)));
+  const x = Math.abs(v - d.p50);
+  if (x <= a[0]) return 100;
+  if (x <= a[2]) return Math.round(interp(x, a, [100, 80, 60]));
+  return Math.round(Math.max(0, 60 * (1 - (x - a[2]) / (1.5 * Math.max(a[2] - a[0], 1e-6)))));
+}
+// "Where you sit among tour pros", in words
+function proPctText(m) {
+  if (m.pro_pct == null || !m.shape) return '';
+  const q = Math.round(m.pro_pct), src = m.pro_dist ? 'tour pros' : 'the target range';
+  if (m.shape === 'fault_high') return q <= 50 ? `Cleaner than half of ${src}` : `More than ${q}% of ${src}`;
+  if (m.shape === 'fault_low') return q >= 50 ? `Better than half of ${src}` : `Less than ${100 - q}% of ${src}`;
+  if (q >= 25 && q <= 75) return `Middle half of ${src}`;
+  return q < 25 ? `Lower than ${100 - q}% of ${src}` : `Higher than ${q}% of ${src}`;
+}
+
+async function loadDrillData() {
+  if (DRILLS.data) return DRILLS.data;
+  if (!DRILLS.loading) DRILLS.loading = fetch('/api/drills/golf').then(r => r.ok ? r.json() : null).catch(() => null);
+  DRILLS.data = await DRILLS.loading;
+  return DRILLS.data;
+}
+function drillsFor(metric, when, kind) {
+  if (!DRILLS.data) return [];
+  return DRILLS.data.drills.filter(d => (d.clubs || ['full']).includes(kind) &&
+    d.fixes.some(f => f.metric === metric && (f.when === 'any' || f.when === when)));
+}
+async function fillDrillLinks() {
+  const links = document.querySelectorAll('#results-content .drill-link');
+  if (!links.length || RESULTS.sport !== 'golf') return;
+  await loadDrillData();
+  links.forEach(a => {
+    const list = drillsFor(a.dataset.metric, a.dataset.when, RESULTS.kind);
+    if (!list.length) { a.remove(); return; }
+    a.textContent = list.length === 1 ? `Drill: ${list[0].name} →` : `${list.length} drills for this →`;
+    a.onclick = () => openDrills(a.dataset.metric, { when: a.dataset.when, kind: RESULTS.kind, from: 'results' });
+  });
+}
+
+const METRIC_NAMES = {
+  early_extension: 'Early extension', posture_retention: 'Posture held', posture_stability: 'Posture stability',
+  spine_tilt_address: 'Spine tilt', knee_flex_address: 'Knee flex', transition_hand_path: 'Hand path',
+  shoulder_turn_top: 'Shoulder turn', head_movement: 'Head movement', tempo_ratio: 'Tempo',
+  x_factor: 'X-factor', x_factor_stretch: 'X-factor stretch', tempo_putt: 'Putting tempo',
+  hip_sway: 'Lower-body stillness', arm_triangle: 'Arm triangle', stroke_ratio: 'Stroke length',
+};
+async function openDrills(metric, opts = {}) {
+  showScreen('drills');
+  DRILLS.metric = metric || null;
+  DRILLS.when = opts.when || null; DRILLS.kind = opts.kind || null;
+  DRILLS.from = opts.from || (document.getElementById('screen-results').classList.contains('hidden') ? 'sport' : 'results');
+  if (opts.from) DRILLS.from = opts.from;
+  const back = document.querySelector('#screen-drills .back');
+  back.textContent = DRILLS.from === 'results' ? '← Back to your report' : DRILLS.from === 'history' ? '← Back to your progress' : '← Back';
+  if (!DRILLS.data) await loadDrillData();
+  if (!DRILLS.data) {
+    document.getElementById('dr-list').innerHTML = '<p class="dr-empty">Loading drills…</p>';
+    try {
+      const r = await fetch('/api/drills/golf');
+      if (!r.ok) throw new Error(r.status);
+      DRILLS.data = await r.json();
+    } catch (e) {
+      document.getElementById('dr-list').innerHTML = '<p class="dr-empty">Couldn\'t load the drill library — is the server running?</p>';
+      return;
+    }
+  }
+  renderDrillFilter();
+  renderDrills();
+}
+function renderDrillFilter() {
+  const f = document.getElementById('dr-filter');
+  const groups = [{ id: 'all', label: 'All drills' }, ...DRILLS.data.groups];
+  f.innerHTML = groups.map(g => `<button type="button" data-g="${esc(g.id)}" class="${DRILLS.filter === g.id && !DRILLS.metric ? 'on' : ''}">${esc(g.label)}</button>`).join('')
+    + (DRILLS.metric ? `<button type="button" class="on" data-g="all">${esc(METRIC_NAMES[DRILLS.metric] || DRILLS.metric)} ✕</button>` : '');
+  f.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    DRILLS.filter = b.dataset.g; DRILLS.metric = null; DRILLS.when = null; DRILLS.kind = null;
+    renderDrillFilter(); renderDrills();
+  };
+}
+function renderDrills() {
+  DRILLS.figs.forEach(f => f.stop()); DRILLS.figs = [];
+  if (DRILLS.io) DRILLS.io.disconnect();
+  const list = document.getElementById('dr-list');
+  const { groups, drills } = DRILLS.data;
+  const show = drills.filter(d => DRILLS.metric
+      ? d.fixes.some(x => x.metric === DRILLS.metric && (!DRILLS.when || x.when === 'any' || x.when === DRILLS.when))
+        && (!DRILLS.kind || (d.clubs || ['full']).includes(DRILLS.kind))
+      : (DRILLS.filter === 'all' || d.group === DRILLS.filter));
+  if (!show.length) { list.innerHTML = '<p class="dr-empty">No drills for this yet.</p>'; return; }
+  list.innerHTML = groups.filter(g => show.some(d => d.group === g.id)).map(g => `
+    <div class="dr-group">
+      <div class="section-h"><h4>${esc(g.label)}</h4><span>${esc(g.blurb)}</span></div>
+      ${show.filter(d => d.group === g.id).map(d => `
+        <article class="dr" id="drill-${esc(d.id)}">
+          <div class="dr-fig" data-id="${esc(d.id)}" title="Tap to pause"><span class="pp">${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Still' : 'Playing'}</span></div>
+          <div class="dr-body">
+            <h3>${esc(d.name)}</h3>
+            <div class="dr-fixes">${d.fixes.map(x => `<span>${esc(x.label)}</span>`).join('')}</div>
+            <p class="dr-why">${esc(d.why)}</p>
+            <ol class="dr-steps">${d.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol>
+            <div class="dr-meta">
+              <div><b>Feel</b><p>${esc(d.feel)}</p></div>
+              <div class="mis"><b>Common mistake</b><p>${esc(d.mistake)}</p></div>
+              <div><b>You need</b><p>${esc(d.equipment)}</p></div>
+              <div><b>Reps</b><p>${esc(d.reps)}</p></div>
+            </div>
+          </div>
+        </article>`).join('')}
+    </div>`).join('');
+  // animate only the figures on screen
+  const byId = Object.fromEntries(drills.map(d => [d.id, d]));
+  DRILLS.io = new IntersectionObserver(entries => entries.forEach(en => {
+    const box = en.target;
+    if (en.isIntersecting && !box._fig) {
+      const d = byId[box.dataset.id];
+      const use3d = window.FIG3D && FIG3D.supported();
+      box.classList.toggle('is3d', !!use3d);
+      box._fig = use3d ? FIG3D.mount(box, d.anim, d.name + ' demonstration')
+                       : FIG.mount(box, d.anim, d.name + ' demonstration');
+      box._is3d = !!use3d;
+      if (use3d) box.addEventListener('figpause', ev => { box.querySelector('.pp').textContent = ev.detail ? 'Paused' : 'Playing'; });
+      DRILLS.figs.push(box._fig);
+    } else if (box._is3d) {
+      // 3D: stop drawing while off screen (keeps any pause the user chose)
+      if (en.isIntersecting) box._fig.start(); else box._fig.stop();
+    } else if (!en.isIntersecting && box._fig && !box._fig.paused) {
+      box._fig.toggle(); box._auto = true;
+    } else if (en.isIntersecting && box._fig && box._fig.paused && box._auto) {
+      box._fig.toggle(); box._auto = false;
+    }
+  }), { rootMargin: '120px' });
+  list.querySelectorAll('.dr-fig').forEach(box => {
+    DRILLS.io.observe(box);
+    box.addEventListener('click', () => {
+      if (!box._fig || box._is3d) return;   // the 3D view handles its own taps (drag = rotate)
+      const paused = box._fig.toggle(); box._auto = false;
+      box.querySelector('.pp').textContent = paused ? 'Paused' : 'Playing';
+    });
+  });
+}
+
+
+// ============================================================
+// ACCOUNTS, HISTORY & PROGRESS
+// ============================================================
+const AUTH = { user: null, mode: 'login', claim: null, back: 'sport', next: null };
+const fmtDate = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const fmtShort = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+async function refreshMe() {
+  try { const r = await fetch('/api/auth/me'); AUTH.user = (await r.json()).user; } catch (e) { AUTH.user = null; }
+  const b = document.getElementById('acct-btn');
+  b.textContent = AUTH.user ? AUTH.user.name : 'Log in';
+  b.title = AUTH.user ? 'Your progress' : 'Log in or create an account';
+}
+function acctClick() { AUTH.user ? openHistory() : openAuth('login', { back: currentScreen() }); }
+function currentScreen() { const el = [...document.querySelectorAll('.screen')].find(s => !s.classList.contains('hidden')); return el ? el.id.replace('screen-', '') : 'sport'; }
+
+function openAuth(mode = 'login', opts = {}) {
+  AUTH.claim = opts.claim || null; AUTH.back = opts.back || currentScreen(); AUTH.next = opts.next || null;
+  authMode(mode);
+  document.getElementById('auth-err').textContent = '';
+  showScreen('auth');
+  setTimeout(() => document.getElementById(mode === 'signup' ? 'auth-name' : 'auth-email').focus(), 50);
+}
+function authMode(mode) {
+  AUTH.mode = mode;
+  const su = mode === 'signup';
+  document.getElementById('tab-login').classList.toggle('on', !su);
+  document.getElementById('tab-signup').classList.toggle('on', su);
+  document.getElementById('name-row').hidden = !su;
+  document.getElementById('pw-hint').hidden = !su;
+  document.getElementById('auth-pw').autocomplete = su ? 'new-password' : 'current-password';
+  document.getElementById('auth-title').textContent = su ? 'Sign up' : 'Log in';
+  document.getElementById('auth-submit').innerHTML = (su ? 'Create account' : 'Log in') + ' <span class="arw"></span>';
+  document.getElementById('auth-err').textContent = '';
+}
+async function submitAuth(ev) {
+  ev.preventDefault();
+  const err = document.getElementById('auth-err'), btn = document.getElementById('auth-submit');
+  const email = document.getElementById('auth-email').value.trim(), password = document.getElementById('auth-pw').value;
+  const name = document.getElementById('auth-name').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
+  if (AUTH.mode === 'signup' && password.length < 8) { err.textContent = 'Use at least 8 characters for your password.'; return; }
+  btn.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch('/api/auth/' + (AUTH.mode === 'signup' ? 'signup' : 'login'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(AUTH.mode === 'signup' ? { email, password, name } : { email, password }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { err.textContent = j.detail || 'Something went wrong. Try again.'; return; }
+    document.getElementById('auth-pw').value = '';
+    await refreshMe();
+    if (AUTH.claim) {
+      const c = await fetch('/api/history/claim/' + encodeURIComponent(AUTH.claim), { method: 'POST' });
+      if (c.ok && state.lastReport && state.lastReport.job_id === AUTH.claim) {
+        state.lastReport.saved = true; AUTH.claim = null; renderResults(state.lastReport); return;
+      }
+    }
+    if (AUTH.back === 'results' && state.lastReport) { renderResults(state.lastReport); return; }
+    openHistory();
+  } catch (e) { err.textContent = 'Couldn\'t reach the server.'; }
+  finally { btn.disabled = false; }
+}
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  await refreshMe(); showScreen('sport');
+}
+
+
+// ---------- ball flight (measured from down-the-line slow motion) ----------
+function sideTxt(d, ref) {
+  if (d == null) return '—';
+  if (Math.abs(d) < 0.5) return 'on ' + ref;
+  return `${Math.abs(d).toFixed(1)}° ${d > 0 ? 'right' : 'left'}`;
+}
+function ballSwings(v) {
+  const sw = (v.swings && v.swings.length) ? v.swings : (v.ball ? [{ n: 1, ball: v.ball }] : []);
+  return sw.map(s => ({ n: s.n, b: s.ball || null }));
+}
+function renderBallFlight(videos) {
+  const v = videos.find(x => x.ball_flight);
+  if (!v) {
+    const dtl = videos.find(x => x.view === 'down_the_line');
+    return dtl ? '' : '';
+  }
+  const bf = v.ball_flight;
+  if (!bf.available) return `<div class="section rise" style="--d:5"><div class="section-h"><h4>Ball flight</h4><span>not measured</span></div><p class="tag-note">${esc(bf.note || '')}</p></div>`;
+  const rows = ballSwings(v), found = rows.filter(r => r.b && r.b.found);
+  const range = bf.reference === 'range';
+  // top-down fan: tee at the bottom, each shot's start direction; angles drawn 2x so a few degrees are visible
+  const W = 300, H = 240, ox = W / 2, oy = H - 18, Lr = H - 64, EX = 2;
+  const ray = (deg) => { const a = deg * EX * Math.PI / 180; return [ox + Lr * Math.sin(a), oy - Lr * Math.cos(a)]; };
+  const ang = r => range ? r.b.start_deg : r.b.vs_stock_deg;
+  const maxA = Math.max(8, ...found.map(r => Math.abs(ang(r)) + 2));
+  const fan = `<svg class="bf-fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Start direction of each shot, seen from above">
+    ${range ? (() => { const [x, y] = ray(0); return `<line class="rng" x1="${ox}" y1="${oy}" x2="${x}" y2="${y}"/><text x="${x - 6}" y="${y + 40}" text-anchor="end">straight down</text><text x="${x - 6}" y="${y + 52}" text-anchor="end">the range</text>`; })() : ''}
+    ${(() => { const sd = range ? bf.stock_deg : 0, [x, y] = ray(sd), [lx, ly] = (() => { const a = sd * EX * Math.PI / 180, L2 = Lr * 0.55; return [ox + L2 * Math.sin(a), oy - L2 * Math.cos(a)]; })();
+      return `<line class="stk" x1="${ox}" y1="${oy}" x2="${x}" y2="${y}"/><text x="${lx + (sd >= 0 ? 8 : -8)}" y="${ly}" text-anchor="${sd >= 0 ? 'start' : 'end'}">stock line</text>`; })()}
+    ${(() => { const placed = []; return found.slice().sort((a, b) => ang(a) - ang(b)).map(r => {
+      const [x, y] = ray(ang(r)); let lx = x, ly = y - 5;
+      while (placed.some(p => Math.abs(p[0] - lx) < 11 && Math.abs(p[1] - ly) < 11)) ly -= 11;
+      placed.push([lx, ly]);
+      return `<line class="shot ${r.b.low_launch ? 'low' : ''} ${r.b.confidence === 'low' ? 'dim' : ''}" x1="${ox}" y1="${oy}" x2="${x}" y2="${y}"><title>Swing ${r.n}</title></line><text x="${lx}" y="${ly}" text-anchor="middle" style="fill:var(--ink)">${r.n}</text>`; }).join(''); })()}
+    <circle class="tee" cx="${ox}" cy="${oy}" r="4"/>
+    <text x="8" y="${H - 4}">left</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">right</text>
+  </svg>`;
+  const list = rows.map(r => !r.b || !r.b.found
+    ? `<div class="bf-row miss"><b>Swing ${r.n}</b><span>Ball not tracked</span><span class="l">—</span></div>`
+    : `<div class="bf-row"><b>Swing ${r.n}</b><span>${sideTxt(r.b.vs_stock_deg, 'stock line')}${Math.abs(r.b.vs_stock_deg) >= 0.5 ? ' of stock' : ''}${range ? ` <small style="color:var(--ink-3)">· ${sideTxt(r.b.start_deg, 'line')} of the range line</small>` : ''}${r.b.confidence === 'low' ? ' <small style="color:var(--ink-3)">· rough</small>' : ''}</span>
+       <span class="l ${r.b.low_launch ? 'warn' : ''}">${r.b.launch_deg.toFixed(0)}° up${r.b.low_launch ? ' · low' : ''}</span></div>`).join('');
+  return `<div class="section rise" style="--d:5">
+    <div class="section-h"><h4>Ball flight</h4><span>measured from the video · ${found.length}/${rows.length} shots tracked</span></div>
+    <div class="bf-wrap">${found.length ? fan : ''}
+      <div>
+        ${found.length ? `<div class="bf-stats">
+          ${range ? `<div><b>${sideTxt(bf.stock_deg, 'line')}</b><span>stock start vs range</span></div>` : ''}
+          ${bf.spread_deg != null ? `<div><b>±${bf.spread_deg.toFixed(1)}°</b><span>start-line spread${bf.rough ? ' · clean tracks' : ''}</span></div>` : ''}
+          <div><b>${bf.launch_median.toFixed(0)}°</b><span>typical launch</span></div></div>` : ''}
+        <div class="bf-row" style="font-family:var(--f-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)"><span>Swing</span><span>Start direction</span><span class="l">Launch</span></div>
+        ${list}
+      </div></div>
+    <p class="tag-note">${esc(bf.note)} Angles in the picture are drawn twice as wide so small differences show. Dashed = launched low (possible thin); faded = rough track.</p>
+  </div>`;
+}
+
+// ---------- shot results (what the ball did) ----------
+const CONTACTS = [['', '—'], ['flush', 'Flush'], ['thin', 'Thin'], ['fat', 'Fat'], ['topped', 'Topped'], ['whiff', 'Whiff']];
+const SHAPES = [['', '—'], ['straight', 'Straight'], ['draw', 'Draw'], ['fade', 'Fade'], ['hook', 'Hook'], ['slice', 'Slice'], ['push', 'Push'], ['pull', 'Pull']];
+function reportId(data) { return data.analysis_id || (data.saved && data.job_id) || null; }
+function renderShotTags(data, videos) {
+  if (data.demo) return '';
+  const id = reportId(data);
+  const rows = [];
+  videos.forEach((v, vi) => {
+    const n = (v.swings && v.swings.length) ? v.swings.length : 1;
+    const balls = ballSwings(v);
+    for (let k = 1; k <= n; k++) rows.push({ view: v.view || '', label: videos.length > 1 ? `${VIEW_WORDS_JS[v.view] || ''} ${k}` : `Swing ${k}`, swing: k,
+      ball: (balls.find(b => b.n === k) || {}).b });
+  });
+  if (!rows.length) return '';
+  const opt = (list) => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  return `
+    <div class="section rise" style="--d:5">
+      <div class="section-h"><h4>Shot results</h4><span>start line &amp; launch are measured · contact and shape are optional</span></div>
+      ${id ? `<div class="tag-head"><span>Swing</span><span>Contact</span><span>Shape</span><span>Carry (yd)</span><span></span></div>
+      ${rows.map(r => `<div class="tagrow" data-view="${esc(r.view)}" data-swing="${r.swing}">
+        <b>${esc(r.label)}</b>
+        <select aria-label="Contact" data-f="contact">${opt(CONTACTS)}</select>
+        <select aria-label="Shape" data-f="shape">${opt(SHAPES)}</select>
+        <input aria-label="Carry in yards" data-f="carry" type="number" inputmode="decimal" min="1" max="450" placeholder="optional">
+        <span class="ok"></span>
+        ${r.ball && r.ball.found ? `<div class="auto-chip"><i>measured</i> started ${sideTxt(r.ball.vs_stock_deg, 'your stock line')}${Math.abs(r.ball.vs_stock_deg) >= 0.5 ? ' of stock' : ''} · launch ${r.ball.launch_deg.toFixed(0)}°
+          ${r.ball.low_launch ? `<span>· low launch</span><button type="button" data-suggest="thin">Tag as thin?</button>` : ''}</div>` : ''}</div>`).join('')}
+      <p class="tag-note">You don't have to tag anything: start line and launch are measured from down-the-line slow motion, and the Progress page links them to your swing. Tagging contact or shape adds what the camera can't see (curve, strike); with 3 good and 3 other tagged shots for a club, Progress also compares them.</p>`
+      : `<p class="tag-note">${AUTH.user ? 'This report isn\'t saved, so shots can\'t be tagged.' : 'Log in and save this swing to tag what each shot did.'}</p>`}
+    </div>`;
+}
+async function loadShotTags(data) {
+  const id = reportId(data); if (!id || !AUTH.user) return;
+  const rows = document.querySelectorAll('#results-content .tagrow'); if (!rows.length) return;
+  let tags = [];
+  try { const r = await fetch(`/api/history/${encodeURIComponent(id)}/tags`); if (r.ok) tags = (await r.json()).tags; } catch (e) {}
+  rows.forEach(row => {
+    const t = tags.find(x => x.video === row.dataset.view && x.swing === +row.dataset.swing) || {};
+    row.querySelectorAll('[data-f]').forEach(el => { const v = t[el.dataset.f]; el.value = v == null ? '' : v; el.classList.toggle('set', !!el.value); });
+    const sug = row.querySelector('[data-suggest]');
+    if (sug) {
+      if (t.contact) sug.remove();
+      else sug.addEventListener('click', () => { const sel = row.querySelector('[data-f=contact]'); sel.value = sug.dataset.suggest; sel.dispatchEvent(new Event('change', { bubbles: true })); sug.remove(); });
+    }
+    row.addEventListener('change', async () => {
+      const body = { video: row.dataset.view, swing: +row.dataset.swing };
+      row.querySelectorAll('[data-f]').forEach(el => { body[el.dataset.f] = el.value === '' ? null : (el.type === 'number' ? +el.value : el.value); el.classList.toggle('set', !!el.value); });
+      const ok = row.querySelector('.ok'); ok.textContent = '…';
+      const r = await fetch(`/api/history/${encodeURIComponent(id)}/tags`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+      if (r && r.ok) { ok.textContent = 'saved'; } else { ok.textContent = 'error'; ok.style.color = '#B3261E'; }
+    });
+  });
+}
+// ---------- Progress: what moves your ball ----------
+function renderBallLinks(b) {
+  const head = `<div class="section"><div class="section-h"><h4>What moves your ball</h4><span>${b ? b.swings : 0} tracked swing${b && b.swings === 1 ? '' : 's'}</span></div>`;
+  const links = b ? b.links.filter(l => Math.abs(l.r) >= 0.3).slice(0, 6) : [];
+  if (!b || b.swings < 8) return head + `<p class="empty-hist">Needs at least 8 swings with the ball tracked (down-the-line, slow motion, ball in frame) for this club. Then this shows which parts of your swing go with the ball starting left or right, or launching low.</p></div>`;
+  if (!links.length) return head + `<p class="empty-hist">No measurement lines up with your start line or launch yet (all correlations under 0.3). More swings will sharpen this.</p></div>`;
+  const rows = links.map(l => {
+    const U = fmtUnit(l.unit || ''), sd = l.metric_sd, d = l.per_sd_deg;
+    const eff = l.what === 'start'
+      ? `your ball starts <b>${Math.abs(d).toFixed(1)}° further ${d > 0 ? 'right' : 'left'}</b>`
+      : `it launches <b>${Math.abs(d).toFixed(1)}° ${d > 0 ? 'higher' : 'lower'}</b>`;
+    const xs = l.points.map(p => p[0]), ys = l.points.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, -1), y1 = Math.max(...ys, 1);
+    const X = v => 6 + (v - x0) / ((x1 - x0) || 1) * 138, Y = v => 58 - (v - y0) / ((y1 - y0) || 1) * 52;
+    const mx = xs.reduce((a, c) => a + c, 0) / xs.length, my = ys.reduce((a, c) => a + c, 0) / ys.length;
+    const k = d / (sd || 1);     // degrees per metric unit
+    const word = Math.abs(l.r) >= 0.5 ? 'strong' : 'moderate';
+    return `<div class="link-row">
+      <p>When your <b>${esc(l.label)}</b> is ${sd.toFixed(1)}${esc(U)} higher, ${eff}.<small>${l.n} swings · ${l.what === 'start' ? 'start line vs your stock shot each session' : 'launch vs your typical launch each session'}</small></p>
+      <svg viewBox="0 0 150 64" role="img" aria-label="each dot is one swing"><line class="ax" x1="0" x2="150" y1="${Y(0)}" y2="${Y(0)}"/>
+        <line x1="${X(x0)}" y1="${Y(my + k * (x0 - mx))}" x2="${X(x1)}" y2="${Y(my + k * (x1 - mx))}"/>
+        ${l.points.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.2"/>`).join('')}</svg>
+      <div class="ef">${l.r > 0 ? '+' : ''}${l.r.toFixed(2)}<small>${word}</small></div></div>`;
+  }).join('');
+  return head + rows + `<p class="tag-note">${esc(b.note)}</p></div>`;
+}
+
+// ---------- Progress: what separates your good shots ----------
+function renderInsights(ins) {
+  if (!ins) return '';
+  return renderBallLinks(ins.ball) + renderTagInsights(ins);
+}
+function renderTagInsights(ins) {
+  const head = `<div class="section"><div class="section-h"><h4>Good shots vs the rest</h4><span>${ins.tagged} tagged swing${ins.tagged === 1 ? '' : 's'}</span></div>`;
+  if (!ins.metrics.length) return head + `<p class="empty-hist">Tag what each shot did (on each report, under "Shot results"). With at least 3 good shots (flush, straight / draw / fade) and 3 others for this club, this shows which of your measurements actually differ between them.</p></div>`;
+  const rows = ins.metrics.slice(0, 8).map(m => {
+    const all = m.good.concat(m.other), lo = Math.min(...all), hi = Math.max(...all), span = (hi - lo) || 1;
+    const X = v => 4 + (v - lo) / span * 92;
+    const U = fmtUnit(m.unit || ''), big = Math.abs(m.effect);
+    const word = big >= 0.8 ? 'large' : big >= 0.5 ? 'medium' : big >= 0.2 ? 'small' : 'none';
+    return `<div class="ins-row">
+      <div class="nm">${esc(m.label)}<small>good ${m.good_mean}${esc(U)} (${m.n_good}) · others ${m.other_mean}${esc(U)} (${m.n_other})</small></div>
+      <div class="ins-strip" title="each dot is one swing"><div class="ax"></div>${m.good.map(v => `<i class="g" style="left:${X(v)}%"></i>`).join('')}${m.other.map(v => `<i class="o" style="left:${X(v)}%"></i>`).join('')}</div>
+      <div class="ef">${m.effect > 0 ? '+' : ''}${m.effect}<small>${word}</small></div></div>`;
+  }).join('');
+  return head + `<div class="ins-key"><span class="g">good shots</span><span class="o">other shots</span></div>${rows}<p class="tag-note">${esc(ins.note)}</p></div>`;
+}
+
+// ---------- practice plan (Progress page) ----------
+async function loadPlan() {
+  const club = HIST.club; HIST.plan[club] = null;
+  try {
+    const r = await fetch('/api/plan?club=' + encodeURIComponent(club));
+    HIST.plan[club] = r.ok ? await r.json() : null;
+  } catch (e) { HIST.plan[club] = null; }
+  const slot = document.getElementById('plan-slot');
+  if (slot && HIST.club === club) slot.innerHTML = renderPlan(HIST.plan[club]);
+}
+function numFmt(v, unit) {
+  const u = (unit || '').startsWith('%') ? '%' : fmtUnit(unit || '');
+  return `${(+v).toFixed(Math.abs(v) >= 20 ? 0 : 1)}${u}`;
+}
+function renderPlan(data) {
+  if (!data) return '';
+  const p = data.plan;
+  const head = (sub) => `<div class="section plan"><div class="section-h"><h4>Your practice plan</h4><span>${sub}</span></div>`;
+  if (!p) {
+    const c = data.candidates || [];
+    if (!c.length) return head('one focus at a time') + `<p class="empty-hist">Nothing here needs a drill right now: every measurement with a drill is inside its target, or the misses are low-priority. Keep filming. A plan appears when something is worth working on.</p></div>`;
+    return head('pick one focus for the next two weeks') + `<div class="plan-cands">${c.map((x, i) => `
+      <div class="plan-cand ${i === 0 ? 'first' : ''}">
+        ${i === 0 ? '<i>Suggested</i>' : ''}
+        <h5>${esc(x.label)}</h5>
+        <div class="pc-num">${numFmt(x.current, x.unit)} <span>→</span> ${numFmt(x.target, x.unit)}</div>
+        ${(x.unit || '').startsWith('%') ? `<small class="pc-unit">${esc(x.unit)}</small>` : ''}
+        <p>${esc(x.reason)}</p>
+        <p class="pc-drill">Drill: <b>${esc(x.drills[0].name)}</b></p>
+        <button type="button" class="btn-plan" onclick="startPlan('${esc(x.metric)}', this)">Start this plan</button>
+      </div>`).join('')}</div>
+      <p class="tag-note">Two weeks, six short practice sessions with one drill, and a re-film after each week. The app checks the number for you on every session you save.</p></div>`;
+  }
+  const U = p.unit;
+  const done = Object.keys(p.log || {}).length;
+  const last = p.checks.length ? p.checks[p.checks.length - 1] : null;
+  // number line: baseline, target, every check
+  const vals = [p.baseline, p.target, ...p.checks.map(c => c.value)];
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.12 || 1;
+  const X = v => 4 + (v - (lo - pad)) / ((hi + pad) - (lo - pad)) * 92;
+  const goodSide = p.direction === 'lower' ? `left:0;width:${X(p.target)}%` : `left:${X(p.target)}%;right:0`;
+  const status = !last ? `Not checked yet. Film ${p.view === 'face_on' ? 'face-on' : 'down-the-line'} after practice 3.`
+    : p.reached ? `Target reached: ${numFmt(last.value, U)} on ${fmtDate(last.t)}. Keep it there for one more session, then pick the next focus.`
+    : `Latest ${numFmt(last.value, U)} (${fmtDate(last.t)}): ${p.progress > 0 ? Math.round(p.progress * 100) + '% of the way to the target' : 'not moving yet. Slow the drill down'}.`;
+  const slot = k => { const t = p.log[k]; return `<button type="button" class="ps ${t ? 'on' : ''}" onclick="logPractice('${p.id}', ${k}, ${!t}, this)" aria-pressed="${!!t}" title="${t ? 'Done ' + fmtDate(t) : 'Mark practice ' + k + ' done'}"><b>${k}</b><span>${t ? fmtDate(t).replace(/, \d{4}$/, '') : 'practice'}</span></button>`; };
+  const film = w => `<div class="ps film ${p.checks.length >= w ? 'on' : ''}"><b>✓</b><span>film ${p.checks.length >= w ? 'done' : 'check'}</span></div>`;
+  const d = p.drill_info[0] || {};
+  return head(`week ${p.week} of 2${p.overdue ? ' · time to review' : ''} · ${done}/6 practices`) + `
+    <div class="plan-top">
+      <div>
+        <h5>${p.direction === 'lower' ? 'Bring down' : 'Bring up'} your ${esc(p.label.split(' (')[0].toLowerCase())}</h5>
+        <div class="pc-num">${numFmt(p.baseline, U)} <span>→</span> ${numFmt(p.target, U)}</div>
+        ${(U || '').startsWith('%') ? `<small class="pc-unit">${esc(U)}</small>` : ''}
+        <p>${esc(p.reason || '')}</p>
+      </div>
+      <div class="plan-line" role="img" aria-label="Where you started, the target, and each check since">
+        <div class="ax"></div><div class="good" style="${goodSide}"></div>
+        <i class="tg" style="left:${X(p.target)}%"><span>target</span></i>
+        <i class="bl" style="left:${X(p.baseline)}%"><span>start</span></i>
+        ${p.checks.map((c, i) => `<i class="ck ${i === p.checks.length - 1 ? 'last' : ''}" style="left:${X(c.value)}%" title="${fmtDate(c.t)}: ${numFmt(c.value, U)}"></i>`).join('')}
+        <p class="pl-status ${p.reached ? 'ok' : ''}">${esc(status)}</p>
+      </div>
+    </div>
+    <div class="plan-drill">
+      <div><span class="lab">The drill</span><b>${esc(d.name || '')}</b><span>${esc(d.reps || '')}</span>${d.feel ? `<em>${esc(d.feel)}</em>` : ''}</div>
+      <button type="button" class="btn-plan ghost" onclick="openDrills('${esc(p.metric.split('__')[0])}', { when: '${p.direction === 'lower' ? 'high' : 'low'}', from: 'history' })">See the drill</button>
+    </div>
+    <div class="plan-sched" aria-label="Practice sessions">${slot(1)}${slot(2)}${slot(3)}${film(1)}${slot(4)}${slot(5)}${slot(6)}${film(2)}</div>
+    ${(p.start_spread_before != null && last && last.start_spread != null) ? `<p class="tag-note">Start-line spread: ±${p.start_spread_before.toFixed(1)}° before the plan, ±${last.start_spread.toFixed(1)}° on your latest session.</p>` : ''}
+    <div class="plan-end">
+      <button type="button" class="btn-plan" onclick="endPlan('${p.id}', 'done')">${p.reached ? 'Done: pick the next focus' : 'Finish plan'}</button>
+      <button type="button" class="btn-plan ghost" onclick="endPlan('${p.id}', 'dropped')">Drop it</button>
+    </div></div>`;
+}
+async function startPlan(metric, btn) {
+  btn.disabled = true; btn.textContent = 'Starting…';
+  const r = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ club: HIST.club, metric }) }).catch(() => null);
+  if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Couldn\'t start: try again'; return; }
+  HIST.plan[HIST.club] = await r.json();
+  document.getElementById('plan-slot').innerHTML = renderPlan(HIST.plan[HIST.club]);
+}
+async function logPractice(pid, slot, done, btn) {
+  btn.disabled = true;
+  const r = await fetch(`/api/plan/${pid}/log`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot, done }) }).catch(() => null);
+  btn.disabled = false;
+  if (r && r.ok) loadPlan();
+}
+async function endPlan(pid, status) {
+  const r = await fetch(`/api/plan/${pid}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }).catch(() => null);
+  if (r && r.ok) loadPlan();
+}
+
+async function loadPlanCheck(data) {
+  if (!AUTH.user || data.demo || !data.club_type) return;
+  let j = null;
+  try { const r = await fetch('/api/plan?club=' + encodeURIComponent(data.club_type)); if (r.ok) j = await r.json(); } catch (e) {}
+  const p = j && j.plan, el = document.getElementById('plan-check');
+  if (!p || !el) return;
+  const m = (data.metrics || []).find(x => x.key === p.metric);
+  const id = reportId(data);
+  if (!m || !id || !p.checks.some(c => c.id === id)) return;     // only sessions filmed during the plan
+  const better = p.direction === 'lower' ? m.value < p.baseline : m.value > p.baseline;
+  const reached = p.direction === 'lower' ? m.value <= p.target : m.value >= p.target;
+  el.innerHTML = `<div class="plan-check ${reached ? 'ok' : better ? 'up' : ''}">
+    <span class="lab">Plan check</span>
+    <b>${esc(p.label.split(' (')[0])} ${numFmt(m.value, p.unit)}</b>
+    <span>started at ${numFmt(p.baseline, p.unit)} · target ${numFmt(p.target, p.unit)} · ${reached ? 'target reached' : better ? 'moving the right way' : 'not moving yet'}</span>
+    <button type="button" class="btn-plan ghost" onclick="openHistory('${esc(data.club_type)}')">Open plan</button></div>`;
+}
+
+// ---------- history screen ----------
+const HIST = { club: null, items: [], prog: null };
+async function openHistory(club) {
+  if (!AUTH.user) { openAuth('login', { back: 'sport' }); return; }
+  showScreen('history');
+  document.getElementById('hist-who').textContent = `${AUTH.user.name} · ${AUTH.user.email}`;
+  const body = document.getElementById('hist-body');
+  body.innerHTML = '<p class="empty-hist">Loading your swings…</p>';
+  try {
+    const [h, p] = await Promise.all([fetch('/api/history').then(r => r.json()), fetch('/api/progress').then(r => r.json())]);
+    HIST.items = h.items || []; HIST.prog = p;
+    HIST.ins = {}; HIST.plan = {};
+  } catch (e) { body.innerHTML = '<p class="empty-hist">Couldn\'t load your history.</p>'; return; }
+  const clubs = [...new Set(HIST.items.map(i => i.club).filter(Boolean))];
+  HIST.club = (club && clubs.includes(club)) ? club : (clubs[0] || null);
+  renderHistory();
+}
+function renderHistory() {
+  const body = document.getElementById('hist-body');
+  if (!HIST.items.length) {
+    body.innerHTML = `<div class="empty-hist"><p>No saved swings yet. Analyze a swing while you're logged in and it lands here — after two or more sessions with the same club you'll see each metric's trend.</p>
+      <p style="margin-top:18px"><button class="btn-go" onclick="showScreen('sport')">Analyze a swing <span class="arw"></span></button></p></div>`;
+    return;
+  }
+  const clubs = [...new Set(HIST.items.map(i => i.club).filter(Boolean))];
+  const series = (HIST.prog.series || []).filter(s => s.points.length && HIST.items.some(i => i.id === s.points[0].id && i.club === HIST.club));
+  const sessions = HIST.items.filter(i => !HIST.club || i.club === HIST.club);
+  const scorePts = sessions.slice().reverse().map(i => ({ t: i.created_at, value: i.score, lo: null, hi: null, id: i.id, swings: i.swings }));
+  const PRIO_ORDER = s => (s.points.length > 1 ? 0 : 1);
+  body.innerHTML = `
+    <div class="club-chips" role="group" aria-label="Club">${clubs.map(c => `<button type="button" class="${c === HIST.club ? 'on' : ''}" onclick="HIST.club='${esc(c)}';renderHistory()">${esc(CLUB_LABELS[c] || c)}</button>`).join('')}</div>
+    <div id="plan-slot">${HIST.plan && HIST.club in HIST.plan && HIST.plan[HIST.club] ? renderPlan(HIST.plan[HIST.club]) : ''}</div>
+    <div class="section"><div class="section-h"><h4>Goal readiness</h4><span>${sessions.length} session${sessions.length === 1 ? '' : 's'} · ${esc(CLUB_LABELS[HIST.club] || HIST.club || '')}</span></div>
+      ${progChart({ key: '_score', label: 'Overall score', unit: '', higher_is_better: true, points: scorePts }, true)}</div>
+    <div id="ins-slot">${HIST.ins && HIST.ins[HIST.club] ? renderInsights(HIST.ins[HIST.club]) : ''}</div>
+    <div class="section"><div class="section-h"><h4>Every metric</h4><span>shaded = target band at the time · orange = outside it</span></div>
+      <div class="prog-grid">${series.sort((a, b) => PRIO_ORDER(a) - PRIO_ORDER(b)).map(s => progChart(s)).join('')}</div></div>
+    <div class="section"><div class="section-h"><h4>Sessions</h4><span>open a full report</span></div>
+      ${sessions.map(i => `<div class="sess">
+        <div class="d">${esc(fmtDate(i.created_at))}</div>
+        <div class="t"><b>${esc(CLUB_LABELS[i.club] || i.club || '—')}${i.goal ? ' · ' + esc(i.goal) : ''}${i.swings > 1 ? ` · ${i.swings} swings` : ''}</b><span>${esc(i.summary || '')}</span></div>
+        <div class="sc">${i.score ?? '—'}</div>
+        <div class="acts"><button type="button" class="open" onclick="openSaved('${esc(i.id)}')">Open</button><button type="button" onclick="delSaved(this,'${esc(i.id)}')">Delete</button></div>
+      </div>`).join('')}</div>`;
+  wireCharts(body);
+  if (HIST.club && !(HIST.club in HIST.plan)) loadPlan();
+  if (HIST.club && !(HIST.club in HIST.ins)) {
+    HIST.ins[HIST.club] = null;
+    fetch('/api/insights?club=' + encodeURIComponent(HIST.club)).then(r => r.ok ? r.json() : null).then(j => {
+      HIST.ins[HIST.club] = j; const slot = document.getElementById('ins-slot'); if (slot) slot.innerHTML = renderInsights(j);
+    }).catch(() => {});
+  }
+}
+
+// One metric over time: line + points, the target band (as it was at each session) shaded.
+// Single series → no legend; values are in the hover tip and the table.
+function progChart(s, wide = false) {
+  const pts = s.points; const U = fmtUnit(s.unit || '');
+  const W = 340, H = 120, L = 34, R = 10, T = 10, B = 22, hasBand = pts.every(p => p.lo != null && p.hi != null);
+  const vals = pts.flatMap(p => [p.value, p.lo, p.hi]).filter(v => v != null && isFinite(v));
+  let y0 = Math.min(...vals), y1 = Math.max(...vals); const pad = (y1 - y0) * .12 || 1; y0 -= pad; y1 += pad;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t, useTime = (t1 - t0) > 2 * 86400;
+  const X = (p, i) => pts.length === 1 ? L + (W - L - R) / 2 : L + (useTime ? (p.t - t0) / (t1 - t0) : i / (pts.length - 1)) * (W - L - R);
+  const Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const xs = pts.map(X);
+  // band: step through each session's target range
+  const top = pts.map((p, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)} ${Y(p.hi).toFixed(1)}`).join(' ');
+  const bot = pts.slice().reverse().map((p, k) => `L${xs[pts.length - 1 - k].toFixed(1)} ${Y(p.lo).toFixed(1)}`).join(' ');
+  const bandW = !hasBand ? '' : pts.length === 1 ? `M${L} ${Y(pts[0].hi)} L${W - R} ${Y(pts[0].hi)} L${W - R} ${Y(pts[0].lo)} L${L} ${Y(pts[0].lo)} Z` : top + ' ' + bot + ' Z';
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)} ${Y(p.value).toFixed(1)}`).join(' ');
+  const ticks = [y0 + pad, (y0 + y1) / 2, y1 - pad].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${+v.toFixed(Math.abs(v) < 10 ? 1 : 0)}</text>`).join('');
+  const out = p => hasBand && (p.value < p.lo || p.value > p.hi);
+  const dots = pts.map((p, i) => `<circle class="pt ${out(p) ? 'out' : ''}" cx="${xs[i]}" cy="${Y(p.value)}" r="${pts.length > 30 ? 3.5 : 4.5}"/>`).join('');
+  const hits = pts.map((p, i) => `<rect class="hit" x="${xs[i] - 12}" y="${T}" width="24" height="${H - T - B}" data-i="${i}"/>`).join('');
+  const xl = pts.length > 1 ? `<text class="ax" x="${xs[0]}" y="${H - 6}" text-anchor="start">${esc(fmtShort(t0))}</text><text class="ax" x="${xs[xs.length - 1]}" y="${H - 6}" text-anchor="end">${esc(fmtShort(t1))}</text>` : `<text class="ax" x="${xs[0]}" y="${H - 6}" text-anchor="middle">${esc(fmtShort(t0))}</text>`;
+  const first = pts[0].value, last = pts[pts.length - 1].value, d = last - first;
+  // "better" = moving toward the middle of the latest target band
+  const mid = hasBand ? (pts[pts.length - 1].lo + pts[pts.length - 1].hi) / 2 : Infinity;
+  const better = hasBand ? Math.abs(last - mid) < Math.abs(first - mid) - 1e-9 : d > 0, worse = hasBand ? Math.abs(last - mid) > Math.abs(first - mid) + 1e-9 : d < 0;
+  const chg = pts.length < 2 ? 'first session' : `${d >= 0 ? '+' : ''}${+d.toFixed(2)}${U.trim() ? ' ' + U.trim() : ''} since ${fmtShort(t0)}`;
+  const id = 'pc-' + Math.random().toString(36).slice(2, 8);
+  return `<div class="pc"${wide ? ' style="border-bottom:0;max-width:640px"' : ''}>
+    <div class="pc-top"><h5>${esc(s.label)}<small>${s.provisional ? 'provisional target · ' : ''}${pts.length} session${pts.length === 1 ? '' : 's'}</small></h5>
+      <div class="pc-now"><b>${+(+last).toFixed(Math.abs(last) < 10 ? 2 : 1)}</b><span class="${pts.length < 2 ? 'flat' : better ? 'up' : worse ? 'down' : 'flat'}">${esc(chg)}</span></div></div>
+    <div class="pc-chart" id="${id}" data-pts='${esc(JSON.stringify(pts.map(p => [p.t, p.value, p.lo, p.hi, p.swings || 1])))}' data-unit="${esc(U.trim())}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.label)} over time">${ticks}${hasBand ? `<path class="band" d="${bandW}"/>` : ''}${pts.length > 1 ? `<path class="ln" d="${line}"/>` : ''}${dots}${xl}${hits}</svg></div>
+    <details><summary>Values</summary><table><tr><th>Date</th><th>Value</th><th>Target</th><th>Swings</th></tr>
+      ${pts.slice().reverse().map(p => `<tr><td>${esc(fmtDate(p.t))}</td><td>${p.value}${esc(U)}</td><td>${p.lo != null ? `${p.lo}–${p.hi}${esc(U)}` : '—'}</td><td>${p.swings || 1}</td></tr>`).join('')}</table></details>
+  </div>`;
+}
+function wireCharts(root) {
+  root.querySelectorAll('.pc-chart').forEach(box => {
+    const pts = JSON.parse(box.dataset.pts), unit = box.dataset.unit;
+    let tip = null;
+    const show = (rect) => {
+      const i = +rect.dataset.i, p = pts[i], svg = box.querySelector('svg'), vb = svg.viewBox.baseVal;
+      const sx = box.clientWidth / vb.width;
+      const x = (+rect.getAttribute('x') + 12) * sx, c = box.querySelectorAll('.pt')[i], y = +c.getAttribute('cy') * sx;
+      if (!tip) { tip = document.createElement('div'); tip.className = 'pc-tip'; box.appendChild(tip); }
+      tip.innerHTML = `${esc(fmtDate(p[0]))}<br><b>${p[1]}${unit && !/^[%°:]/.test(unit) ? ' ' : ''}${esc(unit)}</b>${p[2] != null ? ` · target ${p[2]}–${p[3]}` : ''}${p[4] > 1 ? `<br>${p[4]} swings (median)` : ''}`;
+      const tw = tip.offsetWidth / 2 + 2;
+      tip.style.left = Math.max(tw, Math.min(box.clientWidth - tw, x)) + 'px'; tip.style.top = y + 'px';
+    };
+    box.querySelectorAll('.hit').forEach(h => {
+      h.addEventListener('pointerenter', () => show(h)); h.addEventListener('click', () => show(h));
+    });
+    box.addEventListener('pointerleave', () => { if (tip) { tip.remove(); tip = null; } });
+  });
+}
+async function openSaved(id) {
+  try {
+    const r = await fetch('/api/history/' + encodeURIComponent(id));
+    if (!r.ok) throw new Error(r.status);
+    const rep = await r.json();
+    state.sport = rep.sport; state.clubType = rep.club_type; state.goal = rep.goal;
+    state.lastReport = rep;
+    renderResults(rep);
+  } catch (e) { alertInline('Couldn\'t open that report.'); }
+}
+function alertInline(msg) { const b = document.getElementById('hist-body'); if (b) b.insertAdjacentHTML('afterbegin', `<p class="empty-hist">${esc(msg)}</p>`); }
+async function delSaved(btn, id) {
+  if (!btn.classList.contains('arm')) { btn.classList.add('arm'); btn.textContent = 'Confirm delete'; setTimeout(() => { if (btn.isConnected) { btn.classList.remove('arm'); btn.textContent = 'Delete'; } }, 4000); return; }
+  const r = await fetch('/api/history/' + encodeURIComponent(id), { method: 'DELETE' });
+  if (r.ok) openHistory(HIST.club);
+}
+refreshMe();
+
+drawStrobe();
+showScreen('sport');
+</script>
+<script>
+document.getElementById('fps-row').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#fps-row button').forEach(x => x.classList.toggle('on', x === b));
+  state.captureFps = b.dataset.fps || null;
+});
+</script>
+<script type="module" src="/static/fig3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,1087 @@
+{
+  "_note": "Golf drill library. Drills are common coaching drills chosen because they target the movement a metric measures; they are not lab-tested treatments. 'fixes' links a drill to a metric and the direction of the miss (high = value above the target range, low = below, any = either). 'anim' drives the animated figure in the app (poses are defined in frontend/index.html, FIG module).",
+  "groups": [
+    {
+      "id": "setup",
+      "label": "Setup & posture",
+      "blurb": "How you stand before the club moves."
+    },
+    {
+      "id": "body",
+      "label": "Hips & posture in the swing",
+      "blurb": "Keeping your angles while you turn."
+    },
+    {
+      "id": "path",
+      "label": "Hands & path",
+      "blurb": "Where the hands go at the start of the downswing."
+    },
+    {
+      "id": "rhythm",
+      "label": "Tempo & sequence",
+      "blurb": "Timing, and what starts the downswing."
+    },
+    {
+      "id": "putting",
+      "label": "Putting",
+      "blurb": "Pace, start line and a quiet body."
+    }
+  ],
+  "drills": [
+    {
+      "id": "chair_drill",
+      "name": "Chair (backside) drill",
+      "group": "body",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "early_extension",
+          "when": "high",
+          "label": "Hips move toward the ball"
+        },
+        {
+          "metric": "posture_retention",
+          "when": "low",
+          "label": "Standing up through impact"
+        },
+        {
+          "metric": "posture_stability",
+          "when": "high",
+          "label": "Posture bobs during the swing"
+        }
+      ],
+      "why": "Early extension shows up in the app as your hip centre moving toward the ball by impact. Keeping your backside in contact with something behind you makes that movement impossible to miss.",
+      "equipment": "A chair, golf bag or wall behind you · mid-iron",
+      "reps": "3 sets of 8 slow swings, then 5 at normal speed",
+      "steps": [
+        "Set up normally, then shuffle back until your backside just touches the chair back.",
+        "Make a half swing back — your trail hip pocket should stay on the chair.",
+        "Start down and turn through; feel your lead hip pocket slide onto the chair as you reach impact.",
+        "If your backside comes off the chair before impact, slow down until it stays."
+      ],
+      "feel": "Hips turn and stay deep — your chest rotates over the ball instead of your pelvis thrusting toward it.",
+      "mistake": "Leaning back onto the chair. Touch it lightly; don't rest your weight on it.",
+      "anim": {
+        "view": "dtl",
+        "props": [
+          "chair"
+        ],
+        "hipMark": true,
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address",
+            "say": "Backside touches the chair"
+          },
+          {
+            "t": 1.0,
+            "pose": "half_back"
+          },
+          {
+            "t": 1.8,
+            "pose": "top",
+            "say": "Trail pocket stays on it",
+            "key": true
+          },
+          {
+            "t": 2.4,
+            "pose": "delivery"
+          },
+          {
+            "t": 2.7,
+            "pose": "impact",
+            "say": "Lead pocket on the chair at impact"
+          },
+          {
+            "t": 3.6,
+            "pose": "impact"
+          },
+          {
+            "t": 4.4,
+            "pose": "address"
+          }
+        ]
+      }
+    },
+    {
+      "id": "club_on_spine",
+      "name": "Club-on-spine hinge",
+      "group": "setup",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "spine_tilt_address",
+          "when": "any",
+          "label": "Too upright or too bent over"
+        },
+        {
+          "metric": "knee_flex_address",
+          "when": "any",
+          "label": "Knees too straight or too bent"
+        }
+      ],
+      "why": "Spine tilt and knee flex are measured at address, so they're the easiest fixes in golf: get the setup right before you swing. Tour pros measure about 26° of tilt with a driver and 33° with an iron in this app.",
+      "equipment": "Any club · a mirror or your phone filming down-the-line",
+      "reps": "10 slow hinges, then check one setup on camera",
+      "steps": [
+        "Stand tall and hold a club down your back so it touches the back of your head, between your shoulder blades and your tailbone.",
+        "Push your hips back and tilt your chest forward — keep all three contact points on the club.",
+        "Stop when your arms would hang straight down below your shoulders.",
+        "Soften your knees just enough to feel your weight in the middle of your feet, then set the club down and grip it."
+      ],
+      "feel": "Hinging from the hips with a flat back, not curling your shoulders down.",
+      "mistake": "Bending the knees first and squatting — the tilt has to come from the hips.",
+      "anim": {
+        "view": "dtl",
+        "ball": false,
+        "base": {
+          "spineClub": 1
+        },
+        "keys": [
+          {
+            "t": 0,
+            "pose": "stand",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1
+            },
+            "say": "Club touches head, back, tailbone"
+          },
+          {
+            "t": 0.6,
+            "pose": "stand",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1
+            }
+          },
+          {
+            "t": 2.0,
+            "pose": "address",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1,
+              "hy": -4
+            },
+            "say": "Hinge from the hips",
+            "key": true
+          },
+          {
+            "t": 2.8,
+            "pose": "address",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1
+            },
+            "say": "Soften the knees"
+          },
+          {
+            "t": 3.8,
+            "pose": "address",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1
+            }
+          },
+          {
+            "t": 4.8,
+            "pose": "stand",
+            "set": {
+              "spineClub": 1,
+              "noClub": 1
+            }
+          }
+        ],
+        "cam": {
+          "dist": 4.4,
+          "look": [
+            0,
+            0.86,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "id": "pump_drill",
+      "name": "Pump drill",
+      "group": "path",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "transition_hand_path",
+          "when": "high",
+          "label": "Hands move out toward the ball (over the top)"
+        }
+      ],
+      "why": "The app compares where your hands are halfway down with where they were at the same height going back. Rehearsing the first move down — trail elbow toward the hip — trains the hands to drop rather than push out.",
+      "equipment": "Mid-iron · alignment stick on the ground along your toe line (optional)",
+      "reps": "10 pumps with a ball, 2 pumps then hit",
+      "steps": [
+        "Swing to the top and pause.",
+        "Pump down to halfway: let the trail elbow drop toward your trail hip, hands staying behind you.",
+        "Go back to the top, pump down again.",
+        "On the third move, swing all the way through and hit the ball."
+      ],
+      "feel": "The club shallows behind you — hands drop down, not out toward the ball.",
+      "mistake": "Turning the shoulders first on the pump. Keep your back to the target while the arms drop.",
+      "anim": {
+        "view": "dtl",
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address"
+          },
+          {
+            "t": 1.0,
+            "pose": "top",
+            "say": "Swing to the top"
+          },
+          {
+            "t": 1.6,
+            "pose": "pump",
+            "say": "Pump: elbow drops to the hip",
+            "key": true
+          },
+          {
+            "t": 2.2,
+            "pose": "top"
+          },
+          {
+            "t": 2.8,
+            "pose": "pump",
+            "say": "Pump again"
+          },
+          {
+            "t": 3.4,
+            "pose": "top"
+          },
+          {
+            "t": 3.9,
+            "pose": "delivery",
+            "say": "Then swing through"
+          },
+          {
+            "t": 4.15,
+            "pose": "impact"
+          },
+          {
+            "t": 4.8,
+            "pose": "finish"
+          },
+          {
+            "t": 5.8,
+            "pose": "finish"
+          },
+          {
+            "t": 6.6,
+            "pose": "address"
+          }
+        ]
+      }
+    },
+    {
+      "id": "crossed_arms_turn",
+      "name": "Crossed-arms turn",
+      "group": "body",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "posture_stability",
+          "when": "high",
+          "label": "Posture bobs during the swing"
+        },
+        {
+          "metric": "shoulder_turn_top",
+          "when": "low",
+          "label": "Short shoulder turn"
+        }
+      ],
+      "why": "Turning with no club in your hands isolates the body: you can feel whether your chest stays tilted over the ball while your shoulders turn fully.",
+      "equipment": "A club held across your chest",
+      "reps": "2 sets of 10 slow turns",
+      "steps": [
+        "Take your golf posture and hold a club flat against your chest with arms crossed.",
+        "Turn back until the club points at the ball (or past it) — chest stays tilted down.",
+        "Turn through until the club points at the target and your belt buckle faces it too.",
+        "Film one rep from down-the-line: your head height should barely change."
+      ],
+      "feel": "Turning around your spine, like turning inside a barrel.",
+      "mistake": "Standing up as you turn back, or tilting your shoulders level.",
+      "anim": {
+        "view": "fo",
+        "ball": false,
+        "keys": [
+          {
+            "t": 0,
+            "pose": "x_addr",
+            "say": "Club across the chest"
+          },
+          {
+            "t": 1.3,
+            "pose": "x_back",
+            "say": "Turn back — stay tilted",
+            "key": true
+          },
+          {
+            "t": 1.9,
+            "pose": "x_back"
+          },
+          {
+            "t": 3.2,
+            "pose": "x_thru",
+            "say": "Turn through to the target"
+          },
+          {
+            "t": 3.8,
+            "pose": "x_thru"
+          },
+          {
+            "t": 4.8,
+            "pose": "x_addr"
+          }
+        ],
+        "cam": {
+          "az": -35,
+          "el": 16
+        }
+      }
+    },
+    {
+      "id": "feet_together",
+      "name": "Feet-together swings",
+      "group": "body",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "head_movement",
+          "when": "high",
+          "label": "Head moves a lot"
+        }
+      ],
+      "why": "With your feet together any sway throws you off balance, so the body learns to turn in place instead of sliding — the main cause of big head movement in this app.",
+      "equipment": "Short iron · tee the ball low",
+      "reps": "15 balls at three-quarter speed",
+      "steps": [
+        "Set up with your feet touching (or a few centimetres apart).",
+        "Make three-quarter swings at about 70% speed.",
+        "Hold your finish for a three-count — if you can't, you swayed.",
+        "Go back to your normal stance and keep the same feel."
+      ],
+      "feel": "Turning around a fixed centre; balance stays in the middle of your feet.",
+      "mistake": "Swinging too hard. The drill only works slow enough to stay balanced.",
+      "anim": {
+        "view": "fo",
+        "base": {
+          "feet": 7
+        },
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address",
+            "set": {
+              "feet": 7
+            },
+            "say": "Feet together"
+          },
+          {
+            "t": 1.1,
+            "pose": "half_back",
+            "set": {
+              "feet": 7
+            }
+          },
+          {
+            "t": 1.6,
+            "pose": "top",
+            "set": {
+              "feet": 7,
+              "phi": 120,
+              "sh": 80
+            },
+            "say": "Three-quarter swing",
+            "key": true
+          },
+          {
+            "t": 2.0,
+            "pose": "down",
+            "set": {
+              "feet": 7
+            }
+          },
+          {
+            "t": 2.2,
+            "pose": "impact",
+            "set": {
+              "feet": 7
+            }
+          },
+          {
+            "t": 2.9,
+            "pose": "finish",
+            "set": {
+              "feet": 7
+            },
+            "say": "Hold the finish: 1-2-3"
+          },
+          {
+            "t": 4.3,
+            "pose": "finish",
+            "set": {
+              "feet": 7
+            }
+          },
+          {
+            "t": 5.2,
+            "pose": "address",
+            "set": {
+              "feet": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "head_stick",
+      "name": "Stick-by-the-head drill",
+      "group": "body",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "head_movement",
+          "when": "high",
+          "label": "Head sways sideways"
+        }
+      ],
+      "why": "A stick just outside your lead ear gives instant feedback: if your head drifts off the ball in the backswing or lunges forward, you'll feel or see it.",
+      "equipment": "Alignment stick or spare club pushed into the ground · a friend or a phone face-on",
+      "reps": "10 slow swings, then 10 balls",
+      "steps": [
+        "Push a stick into the ground so it stands just outside your lead ear at address (face-on view).",
+        "Make slow backswings: your head can turn, but shouldn't drift away from the stick more than a few centimetres.",
+        "Through impact, your head should not bump into the stick.",
+        "Film it face-on and compare with the head-movement number in the app."
+      ],
+      "feel": "The head stays roughly centred while the chest turns underneath it.",
+      "mistake": "Freezing the head completely — a little turn and drift is normal (pros move about 17% of torso length in this app).",
+      "anim": {
+        "view": "fo",
+        "props": [
+          "stick_head"
+        ],
+        "headMark": true,
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address",
+            "say": "Stick just outside your lead ear"
+          },
+          {
+            "t": 1.2,
+            "pose": "half_back"
+          },
+          {
+            "t": 1.8,
+            "pose": "top",
+            "say": "Head stays near the stick",
+            "key": true
+          },
+          {
+            "t": 2.3,
+            "pose": "down"
+          },
+          {
+            "t": 2.5,
+            "pose": "impact",
+            "say": "Don't bump the stick"
+          },
+          {
+            "t": 3.2,
+            "pose": "finish"
+          },
+          {
+            "t": 4.2,
+            "pose": "finish"
+          },
+          {
+            "t": 5.0,
+            "pose": "address"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metronome_tempo",
+      "name": "Metronome tempo (3:1)",
+      "group": "rhythm",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "tempo_ratio",
+          "when": "any",
+          "label": "Backswing too quick or too slow for the downswing"
+        }
+      ],
+      "why": "Tour players take about three times as long going back as coming down (Grober & Cholewicki). A metronome gives you that rhythm to copy: three beats to the top, one to impact.",
+      "equipment": "Free metronome app at 80–100 bpm · any club",
+      "reps": "20 rehearsals, then 10 balls on the beat",
+      "steps": [
+        "Set a metronome to about 90 beats per minute.",
+        "Start the club back on beat 1.",
+        "Arrive at the top on beat 3.",
+        "Hit the ball on beat 4 — the downswing is one beat."
+      ],
+      "feel": "An unhurried backswing and a downswing that happens 'by itself' on the last beat.",
+      "mistake": "Slowing the downswing to match the backswing. Only the backswing gets the three beats.",
+      "anim": {
+        "view": "fo",
+        "beats": [
+          {
+            "t": 0.3,
+            "say": "1"
+          },
+          {
+            "t": 0.9,
+            "say": "2"
+          },
+          {
+            "t": 1.5,
+            "say": "3"
+          },
+          {
+            "t": 2.1,
+            "say": "4"
+          }
+        ],
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address"
+          },
+          {
+            "t": 0.3,
+            "pose": "address",
+            "say": "Beat 1: start back"
+          },
+          {
+            "t": 0.9,
+            "pose": "half_back",
+            "say": "Beat 2"
+          },
+          {
+            "t": 1.5,
+            "pose": "top",
+            "say": "Beat 3: at the top",
+            "key": true
+          },
+          {
+            "t": 1.85,
+            "pose": "down"
+          },
+          {
+            "t": 2.1,
+            "pose": "impact",
+            "say": "Beat 4: impact"
+          },
+          {
+            "t": 2.6,
+            "pose": "finish"
+          },
+          {
+            "t": 3.5,
+            "pose": "finish"
+          },
+          {
+            "t": 4.3,
+            "pose": "address"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step_drill",
+      "name": "Step drill",
+      "group": "rhythm",
+      "clubs": [
+        "full"
+      ],
+      "fixes": [
+        {
+          "metric": "x_factor",
+          "when": "low",
+          "label": "Little separation between shoulders and hips"
+        },
+        {
+          "metric": "x_factor_stretch",
+          "when": "low",
+          "label": "Hips don't lead the downswing"
+        }
+      ],
+      "why": "Skilled players start the downswing with the lower body while the shoulders are still finishing the backswing (the 'X-factor stretch', Cheetham). Stepping toward the target to start the downswing forces that order.",
+      "equipment": "Mid-iron · ball teed up",
+      "reps": "10 balls at half speed",
+      "steps": [
+        "Set up with your feet together.",
+        "Swing back; as the club nears the top, step your lead foot toward the target to normal width.",
+        "Let the step pull the hips around before the arms swing down.",
+        "Swing through to a full finish."
+      ],
+      "feel": "The downswing starts from the ground up: step, hips, then arms and club.",
+      "mistake": "Stepping after the arms have started down — the step has to come first.",
+      "anim": {
+        "view": "fo",
+        "keys": [
+          {
+            "t": 0,
+            "pose": "address",
+            "set": {
+              "feet": 7
+            },
+            "say": "Feet together"
+          },
+          {
+            "t": 1.0,
+            "pose": "half_back",
+            "set": {
+              "feet": 7
+            }
+          },
+          {
+            "t": 1.6,
+            "pose": "top",
+            "set": {
+              "feet": 7,
+              "lift": 6,
+              "lead": 6
+            },
+            "say": "Step toward the target",
+            "key": true
+          },
+          {
+            "t": 1.95,
+            "pose": "top",
+            "set": {
+              "feet": 7,
+              "lead": 30,
+              "hp": 5,
+              "sh": 85
+            },
+            "say": "Hips lead, arms wait"
+          },
+          {
+            "t": 2.3,
+            "pose": "down",
+            "set": {
+              "feet": 7,
+              "lead": 30
+            }
+          },
+          {
+            "t": 2.5,
+            "pose": "impact",
+            "set": {
+              "feet": 7,
+              "lead": 30
+            }
+          },
+          {
+            "t": 3.2,
+            "pose": "finish",
+            "set": {
+              "feet": 7,
+              "lead": 30
+            }
+          },
+          {
+            "t": 4.1,
+            "pose": "finish",
+            "set": {
+              "feet": 7,
+              "lead": 30
+            }
+          },
+          {
+            "t": 5.0,
+            "pose": "address",
+            "set": {
+              "feet": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "putt_metronome",
+      "name": "Tick-tock putting (2:1)",
+      "group": "putting",
+      "clubs": [
+        "putter"
+      ],
+      "fixes": [
+        {
+          "metric": "tempo_putt",
+          "when": "any",
+          "label": "Rushed or decelerating stroke"
+        }
+      ],
+      "goals": [
+        "distance_control"
+      ],
+      "why": "Good putters take about twice as long on the backstroke as the forward stroke, and keep the same total time whatever the putt length (Grober, 'Resonance in Putting'). Only the stroke length changes.",
+      "equipment": "Putter · metronome app at 70–80 bpm",
+      "reps": "3 sets of 10 putts from 3, 6 and 9 metres",
+      "steps": [
+        "Set the metronome around 75 bpm.",
+        "Start the putter back on 'tick'.",
+        "Let it reach the end of the backstroke as the next beat starts, then strike on 'tock'.",
+        "Change distance by changing stroke length, never the rhythm."
+      ],
+      "feel": "A pendulum: same rhythm for every putt, longer swing for longer putts.",
+      "mistake": "Speeding up the backstroke on short putts.",
+      "anim": {
+        "view": "fo",
+        "beats": [
+          {
+            "t": 0.2,
+            "say": "tick"
+          },
+          {
+            "t": 1.5,
+            "say": "tock"
+          }
+        ],
+        "keys": [
+          {
+            "t": 0,
+            "pose": "p_addr"
+          },
+          {
+            "t": 0.2,
+            "pose": "p_addr",
+            "say": "Tick: start back"
+          },
+          {
+            "t": 1.07,
+            "pose": "p_back",
+            "say": "Backstroke: 2 parts",
+            "key": true
+          },
+          {
+            "t": 1.5,
+            "pose": "p_addr",
+            "say": "Tock: strike (1 part)"
+          },
+          {
+            "t": 1.9,
+            "pose": "p_thru"
+          },
+          {
+            "t": 2.7,
+            "pose": "p_thru"
+          },
+          {
+            "t": 3.4,
+            "pose": "p_addr"
+          }
+        ]
+      }
+    },
+    {
+      "id": "putt_coin",
+      "name": "Coin under the ball",
+      "group": "putting",
+      "clubs": [
+        "putter"
+      ],
+      "fixes": [
+        {
+          "metric": "head_movement",
+          "when": "high",
+          "label": "Head moves during the stroke"
+        },
+        {
+          "metric": "hip_sway",
+          "when": "high",
+          "label": "Lower body moves"
+        }
+      ],
+      "goals": [
+        "start_line"
+      ],
+      "why": "Looking up early pulls the shoulders open and the ball starts left. Keeping your eyes on a coin until after the putter has gone through keeps the head — and the stroke — quiet.",
+      "equipment": "Putter · a coin · ball",
+      "reps": "20 short putts (1–2 m)",
+      "steps": [
+        "Place the ball on a coin.",
+        "Make your stroke and keep your eyes on the coin after the ball has gone.",
+        "Count 'one' before you look up to see the putt.",
+        "Listen for the ball dropping instead of watching it."
+      ],
+      "feel": "Still head, still knees — only the shoulders rock.",
+      "mistake": "Turning the head to follow the ball as you strike.",
+      "anim": {
+        "view": "fo",
+        "props": [
+          "coin"
+        ],
+        "headMark": true,
+        "keys": [
+          {
+            "t": 0,
+            "pose": "p_addr",
+            "say": "Eyes on the coin"
+          },
+          {
+            "t": 0.9,
+            "pose": "p_back"
+          },
+          {
+            "t": 1.35,
+            "pose": "p_addr"
+          },
+          {
+            "t": 1.8,
+            "pose": "p_thru",
+            "say": "Still looking at the coin",
+            "key": true
+          },
+          {
+            "t": 2.6,
+            "pose": "p_thru"
+          },
+          {
+            "t": 3.0,
+            "pose": "p_peek",
+            "say": "Count 'one', then look"
+          },
+          {
+            "t": 3.8,
+            "pose": "p_addr"
+          }
+        ]
+      }
+    },
+    {
+      "id": "putt_gate",
+      "name": "Tee gate",
+      "group": "putting",
+      "clubs": [
+        "putter"
+      ],
+      "fixes": [
+        {
+          "metric": "arm_triangle",
+          "when": "high",
+          "label": "Wrists or arms break down"
+        }
+      ],
+      "goals": [
+        "start_line"
+      ],
+      "why": "Two tees just wider than the putter head punish any twist or wrist flick through impact, which is what breaks the arm triangle the app measures.",
+      "equipment": "Putter · 2 tees",
+      "reps": "20 putts from 1.5 m",
+      "steps": [
+        "Push two tees into the green just wider than your putter head, either side of the ball.",
+        "Make strokes that pass between the tees without touching them.",
+        "Keep the triangle of your arms and shoulders the same shape back and through.",
+        "Narrow the gap as you get better."
+      ],
+      "feel": "Arms and putter move as one piece, rocked by the shoulders.",
+      "mistake": "Steering the putter through the gate with your hands.",
+      "anim": {
+        "view": "fo",
+        "props": [
+          "tees_gate"
+        ],
+        "keys": [
+          {
+            "t": 0,
+            "pose": "p_addr",
+            "say": "Tees just wider than the putter"
+          },
+          {
+            "t": 0.9,
+            "pose": "p_back"
+          },
+          {
+            "t": 1.35,
+            "pose": "p_addr",
+            "say": "Through the gate cleanly",
+            "key": true
+          },
+          {
+            "t": 1.8,
+            "pose": "p_thru"
+          },
+          {
+            "t": 2.6,
+            "pose": "p_thru"
+          },
+          {
+            "t": 3.4,
+            "pose": "p_addr"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shoulder_rock",
+      "name": "Shoulder rock",
+      "group": "putting",
+      "clubs": [
+        "putter"
+      ],
+      "fixes": [
+        {
+          "metric": "arm_triangle",
+          "when": "high",
+          "label": "Wrists or arms break down"
+        },
+        {
+          "metric": "hip_sway",
+          "when": "high",
+          "label": "Lower body moves"
+        }
+      ],
+      "why": "A putting stroke that comes from the shoulders keeps the arm triangle intact and the hips still — the two things the app checks on a face-on putt.",
+      "equipment": "Putter · a mirror or your phone face-on",
+      "reps": "2 minutes of rehearsal strokes, then 10 putts",
+      "steps": [
+        "Take your putting setup with arms hanging under your shoulders.",
+        "Rock the shoulders: lead shoulder down on the backstroke, up on the through-stroke.",
+        "Keep your knees and hips completely still.",
+        "Watch in the mirror: the triangle between your shoulders and hands keeps its shape."
+      ],
+      "feel": "A see-saw in your shoulders; everything below the belt is asleep.",
+      "mistake": "Turning the shoulders around instead of rocking them up and down.",
+      "anim": {
+        "view": "fo",
+        "ball": true,
+        "keys": [
+          {
+            "t": 0,
+            "pose": "p_addr",
+            "say": "Arms hang, triangle set"
+          },
+          {
+            "t": 1.0,
+            "pose": "p_back",
+            "say": "Rock: lead shoulder down",
+            "key": true
+          },
+          {
+            "t": 1.5,
+            "pose": "p_addr"
+          },
+          {
+            "t": 2.0,
+            "pose": "p_thru",
+            "say": "Rock: lead shoulder up"
+          },
+          {
+            "t": 2.8,
+            "pose": "p_thru"
+          },
+          {
+            "t": 3.6,
+            "pose": "p_addr"
+          }
+        ]
+      }
+    },
+    {
+      "id": "putt_ladder",
+      "name": "Back-and-through tee marks",
+      "group": "putting",
+      "clubs": [
+        "putter"
+      ],
+      "fixes": [
+        {
+          "metric": "stroke_ratio",
+          "when": "low",
+          "label": "Short follow-through (decelerating)"
+        },
+        {
+          "metric": "stroke_ratio",
+          "when": "high",
+          "label": "Very long follow-through for the backstroke"
+        }
+      ],
+      "goals": [
+        "distance_control"
+      ],
+      "why": "The app compares your through-stroke length with your backstroke. Marking both with tees makes the proportion visible, and a through-stroke a little longer than the back keeps the putter accelerating.",
+      "equipment": "Putter · 2 tees",
+      "reps": "10 putts each from 3, 6 and 9 metres",
+      "steps": [
+        "Put a tee a putter-head length behind the ball and one slightly further in front.",
+        "Swing back to the first tee and through to the second.",
+        "Move both tees out for longer putts, keeping the through tee a little further.",
+        "Keep the tick-tock rhythm the same for every length."
+      ],
+      "feel": "The putter is still speeding up as it reaches the ball.",
+      "mistake": "Stopping the putter at the ball ('jab').",
+      "anim": {
+        "view": "fo",
+        "props": [
+          "tees_ladder"
+        ],
+        "keys": [
+          {
+            "t": 0,
+            "pose": "p_addr",
+            "say": "Tee behind, tee in front"
+          },
+          {
+            "t": 1.0,
+            "pose": "p_back",
+            "set": {
+              "phi": 17
+            },
+            "say": "Back to the first tee",
+            "key": true
+          },
+          {
+            "t": 1.5,
+            "pose": "p_addr"
+          },
+          {
+            "t": 2.0,
+            "pose": "p_thru",
+            "set": {
+              "phi": -21
+            },
+            "say": "Through past the second"
+          },
+          {
+            "t": 2.8,
+            "pose": "p_thru",
+            "set": {
+              "phi": -21
+            }
+          },
+          {
+            "t": 3.6,
+            "pose": "p_addr"
+          }
+        ]
+      }
+    }
+  ]
+}

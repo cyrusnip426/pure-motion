@@ -1,0 +1,66 @@
+{
+  "_note": "PROVISIONAL fastpitch softball reference. Every value below is a placeholder estimate (verified: false) pending cited sources — collegiate fastpitch hitting kinematics studies, bat-sensor attack-angle benchmarks by level, and fastpitch pitch approach-angle data. Do not present these as research-backed until replaced.",
+  "pros_sampled": [],
+  "hip_shoulder_separation_contact": {
+    "avg": 38.0,
+    "range": [
+      26.0,
+      52.0
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "Placeholder. Expected to be similar to, or slightly below, baseball given the shorter, more compact fastpitch load."
+  },
+  "shoulder_tilt_contact": {
+    "avg": 14.0,
+    "range": [
+      8.0,
+      22.0
+    ],
+    "unit": "% of torso height",
+    "verified": false,
+    "note": "Placeholder. Expected lower than baseball because the pitch plane is flatter (hip-height release, 43 ft distance)."
+  },
+  "hip_rotation_arc": {
+    "avg": 88.0,
+    "range": [
+      70.0,
+      105.0
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "Placeholder. Full rotation through contact still expected."
+  },
+  "hand_path_angle": {
+    "avg": 4.0,
+    "range": [
+      -3.0,
+      10.0
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "Placeholder. Fastpitch pitches arrive on a flatter plane, so the default target is near-level to slightly upward, not a downward chop."
+  },
+  "goal_overrides": {
+    "power": {
+      "hand_path_angle": {
+        "avg": 6.0,
+        "range": [
+          1.0,
+          12.0
+        ],
+        "note": "Placeholder. Line-drive / extra-base power: slightly upward path matching the pitch plane."
+      }
+    },
+    "contact": {
+      "hand_path_angle": {
+        "avg": 0.0,
+        "range": [
+          -6.0,
+          6.0
+        ],
+        "note": "Placeholder. Bat-to-ball / ground-ball approach: level to slightly downward path is acceptable."
+      }
+    }
+  }
+}

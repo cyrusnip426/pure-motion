@@ -1,0 +1,29 @@
+# --- private / personal data: never commit ---
+data/pure_motion.db
+data/pure_motion.db-*
+data/uploads/
+data/annotated/
+data/output/
+data/videos/
+data/pose_cache/
+data/calib/*/poses/
+data/calib/golfdb/
+*.MOV
+*.mov
+*.mp4
+!docs/*.mp4
+
+# --- downloaded at runtime ---
+*.pt
+
+# --- Python / tools ---
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

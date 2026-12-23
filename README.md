@@ -1,0 +1,94 @@
+# Pure Motion
+
+Golf swing analysis from an ordinary phone video. Film a swing (or a whole range session), and Pure Motion finds each swing, measures posture, rotation, tempo and the classic faults, tracks the ball off the club, scores you against how tour pros measured with the same pipeline, and links what your body did to where the ball went — with drills for the movement that actually moves your ball. Baseball and softball use the same engine with a smaller metric set.
+
+![tests](https://img.shields.io/badge/tests-31%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
+
+<p align="center"><img src="docs/demo.gif" width="340" alt="Coaching video: skeleton, hand path (blue backswing, orange downswing), pauses at address and top with ticks, then the ball tracer and the ball-flight pause with start line and launch"></p>
+<p align="center"><sub>Driver swing filmed down the line on an iPhone at 240 fps: hand path, posture checks, then the ball tracked off the tee with its start line and launch.</sub></p>
+
+## Quick start (Windows)
+
+1. Install Python 3.10 or newer from python.org (tick **Add to PATH**).
+2. Double-click **`start.bat`**. The first run installs the packages (a few minutes); after that it opens http://localhost:8000 straight away.
+3. Create an account, pick a club, and upload a video filmed **down the line** (behind the hands, looking at the target) or **face on**.
+
+Mac / Linux: `pip install -r requirements.txt` then `python -m uvicorn api.main:app --port 8000`.
+
+The pose model (`yolov8n-pose.pt`, 6 MB) downloads automatically on the first analysis.
+
+Run the checks with **`run_tests.bat`** (or `python -m pytest -q tests`).
+
+## What it does
+
+- **Finds every swing** in a long clip, cuts out the walking around, and analyses only the swings (about 35–40 % faster than reading every frame).
+- **Handles slow motion**: real-time 120/240 fps iPhone files and slowed-down exports are both detected from the video itself, so tempo comes out in real seconds.
+- **12 golf metrics** by camera view: spine tilt, knee flex, posture held through impact, posture stability, early extension, hand path in transition, head movement, tempo, shoulder and hip turn, X-factor and its stretch.
+- **Pro-percentile scoring**: each value is placed in the distribution of tour pros (e.g. "more than 86 % of tour pros"); fault metrics only lose points on the bad side; the overall score punishes one big miss more than several small ones.
+- **Coaching video**: your swing slowed down, freezing at address, top and impact with ✓/✗ callouts, the hand path (backswing vs downswing), start-hip line and head circle.
+- **Consistency**: how much each metric varies swing to swing, compared with how much tour pros vary.
+- **Drill library**: 13 drills with animated 3D demonstrations, linked from each fault.
+- **Accounts and progress**: private history, charts per metric over time, per-club filters.
+- **Ball flight** (down-the-line slow motion): the ball is found on the tee and followed for the first 0.2–0.4 s; a perspective fit gives its **start direction** (vs your stock shot, and vs straight down the range from the hitting mat's edges) and **launch angle**. Low launches are flagged as possible thin strikes. Shown as a top-down fan, per-swing numbers and a tracer on the coaching video (solid = tracked, dashed = projected start line).
+- **Practice plan**: one focus at a time, picked from your own data (a measurement outside its target that goes with where your ball starts or launches, otherwise your biggest miss). Baseline → target, one drill, six practice sessions over two weeks, a re-film after each week; every saved session is checked against the plan automatically.
+- **What moves your ball**: across sessions, each body metric is correlated with start line and launch — e.g. "when your early extension is 2% higher, your ball starts 1.8° further right".
+- **Shot results**: start line and launch fill in automatically; contact, shape and carry can be added for what the camera can't see. *Good shots vs the rest* compares tagged good and bad shots.
+
+## How it works
+
+```
+video ─▶ quick scan (12 fps, small model) ─▶ swing windows ─▶ YOLOv8 pose in windows only
+      ─▶ quality gate ─▶ real time base (decoder timestamps, slow-mo inference)
+      ─▶ swing segmentation ─▶ phase detection (address · top · impact · finish)
+      ─▶ metrics per swing ─▶ medians + spread ─▶ pro-percentile scores ─▶ report + overlay video
+      ─▶ (down the line) ball on the tee ─▶ moving-blob track ─▶ vanishing-point fit ─▶ start line + launch
+```
+
+Ball flight (`core/ball_tracker.py`): impact from the pose (refined by the strike sound), the ball found as a small bright spot that stays still in the downswing and is gone after impact, then followed with three-frame differencing. A straight 3D line projects as x(t) = (x0 + b·t)/(1 + c·t); fitting that gives the ball's vanishing point, i.e. its launch direction. The hitting mat's two side edges meet at "straight down the range" on the horizon, which sets both references.
+
+Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/multiswing.py`, `core/timebase.py`, `core/scoring.py`, `sports/golf/metrics.py`, `core/coach_overlay.py`, `api/main.py` (FastAPI), `api/accounts.py` (SQLite accounts, history, tags, insights), `frontend/index.html` (single-page app).
+
+## Validation
+
+**Reference data.** All 1,046 face-on and down-the-line pro swings in **GolfDB** (McNally et al., CVPR-W 2019) were run through this exact pipeline. Target ranges and percentile curves come from those runs wherever the metric can be read reliably from 2D video; the rest are taken from published biomechanics studies and labelled *provisional* in the app. Every range and its source is listed in [`data/pro_refs/AUDIT.md`](data/pro_refs/AUDIT.md).
+
+**Ball flight on real range footage** (Dec 2026, iPhone 240 fps, overcast): the ball was found on 6 of 8 real shots and 0 of 13 other noises (neighbours' shots, waggles); start lines repeated within ±1.4° per club.
+
+**Phase timing vs GolfDB's hand labels** (100-clip sample, median error):
+
+| Event | Median error |
+|---|---|
+| Impact | ~40 ms |
+| Top of backswing | ~85 ms |
+| Address | ~240 ms (address is a gradual event) |
+
+`tests/test_golfdb_regression.py` re-checks these numbers automatically whenever the GolfDB data is on the machine, and fails if a change makes phase detection worse.
+
+**Other automated tests** (`tests/`): ball flight on synthetic clips with known start line and launch (within 1.5° / 2°), mat-edge range direction; scoring curves and anchors; phases, camera-view detection and early extension on synthetic swings; slow-motion detection and the iPhone 240 fps case; multi-swing detection; sign-up / login, password hashing, private history, shot tags and insights.
+
+## Limits (stated honestly)
+
+- One phone camera gives 2D body keypoints, so rotation angles from the face-on view are compressed compared with 3D lab numbers; those metrics carry low weight.
+- Ball flight covers only the first 15–20 m (the ball is lost against the sky after that), so **curve, ball speed and carry are not measured**; start direction and launch are not yet validated against a launch monitor. Needs down-the-line slow motion (≥100 fps). No club tracking yet.
+- Pro distributions come from broadcast footage of tour players; amateur norms would need a labelled amateur dataset.
+- Accounts are for a local or small trusted deployment; hosting publicly would need HTTPS and a proper job queue.
+
+## Project layout
+
+```
+api/        FastAPI app, accounts, history, tags, insights, practice plans
+core/       pose extraction, pipeline, phases, timing, scoring, overlays
+sports/     golf / baseball / softball metric definitions
+data/       pro reference ranges (+ AUDIT.md), drills, demo reports
+frontend/   single-page web app, 3D drill figures (three.js)
+scripts/    analyze.py (command line), calibrate.py (GolfDB / own clips)
+tests/      pytest suite
+```
+
+## Credits
+
+Pose model: Ultralytics YOLOv8-pose. Pro swings: GolfDB, McNally, Vats, Wong & McPhee (2019). 3D figures: three.js (MIT). Metric targets draw on published golf biomechanics work listed in `data/pro_refs/AUDIT.md`.
+
+## License
+
+AGPL-3.0, the same licence as the Ultralytics YOLOv8 library this project builds on. Pro reference ranges were derived from GolfDB (McNally et al., 2019); the GolfDB videos themselves are not included.

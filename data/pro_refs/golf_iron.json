@@ -1,0 +1,274 @@
+{
+  "_meta": {
+    "sport": "golf",
+    "club": "iron",
+    "sources": [
+      "Burden AM & Grimshaw PN (1994) Joint angles during the golf swing. J Sports Sci.",
+      "Hume PA et al. (2005) The role of biomechanics in maximising distance in golf. Sports Med.",
+      "Doan BK et al. (2006) Core strength and spine kinematics in golf. JSCR.",
+      "Fradkin AJ et al. (2004) Influences on performance in golf. Br J Sports Med.",
+      "Sinclair J et al. (2014) Three-dimensional kinematic differences between the driver, 6 iron and 9 iron golf clubs. J Athl Enhancement 3:3.",
+      "Myers J et al. (2008) The role of upper torso and pelvis rotation in driving performance during the golf swing. J Sports Sci 26(2):181-188.",
+      "Meister DW et al. (2011) Rotational biomechanics of the elite golf swing: benchmarks for amateurs. J Appl Biomech 27:242-251.",
+      "Yamamoto K et al. (2023) Single-camera markerless 2D analysis of forward tilt and club trajectory. Front Sports Act Living 5:1272038."
+    ],
+    "note": "Iron mechanics differ from driver: descending attack angle, ball moved back in stance, weight slightly forward. Pro reference ranges adjusted accordingly."
+  },
+  "metrics": {
+    "spine_tilt_address": {
+      "avg": 33.2,
+      "range": [
+        27.2,
+        38.9
+      ],
+      "unit": "degrees",
+      "description": "Forward trunk tilt at address. Slightly less than driver due to narrower stance and forward ball position.",
+      "goal_priority": {
+        "strike": "critical",
+        "distance": "high",
+        "control": "critical",
+        "full": "high",
+        "consistency": "medium"
+      },
+      "verified": true,
+      "note": "Pros (iron, down-the-line, n=77) measured with our pipeline: median 33.2°, p10–p90 27.2–38.9°. Driver most upright, irons more tilted — same order as Sinclair 2014.",
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 77,
+        "percentiles": {
+          "p10": 27.2,
+          "p50": 33.2,
+          "p90": 38.9
+        },
+        "rule": "p10–p90"
+      },
+      "pro_dist": {
+        "n": 77,
+        "p5": 25.52,
+        "p10": 27.22,
+        "p25": 29.4,
+        "p50": 33.2,
+        "p75": 35.6,
+        "p90": 38.88,
+        "p95": 40.8,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "x_factor": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "knee_flex_address": {
+      "avg": 19.5,
+      "range": [
+        9.8,
+        29.7
+      ],
+      "unit": "degrees",
+      "description": "Bilateral knee flexion at address. Iron stance is narrower than driver.",
+      "goal_priority": {
+        "strike": "high",
+        "distance": "medium",
+        "control": "high",
+        "full": "medium"
+      },
+      "verified": true,
+      "note": "Pros (iron, down-the-line, n=77) measured with our pipeline: median 19.5°, p10–p90 9.8–29.7°. ",
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 77,
+        "percentiles": {
+          "p10": 9.8,
+          "p50": 19.5,
+          "p90": 29.7
+        },
+        "rule": "p10–p90"
+      },
+      "pro_dist": {
+        "n": 77,
+        "p5": 8.62,
+        "p10": 9.84,
+        "p25": 15.1,
+        "p50": 19.5,
+        "p75": 25.1,
+        "p90": 29.7,
+        "p95": 32.78,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "shoulder_arc": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "weight_forward_impact": {
+      "avg": 72.0,
+      "range": [
+        60.0,
+        85.0
+      ],
+      "unit": "percent",
+      "description": "Percentage of weight on lead foot at impact (Hume et al. 2005). Essential for descending strike.",
+      "goal_priority": {
+        "strike": "critical",
+        "distance": "high",
+        "control": "high",
+        "full": "critical"
+      }
+    },
+    "posture_retention": {
+      "avg": -0.6,
+      "range": [
+        -10.5,
+        7.8
+      ],
+      "verified": true,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 77,
+        "percentiles": {
+          "p50": -0.6,
+          "range": [
+            -10.5,
+            7.8
+          ]
+        },
+        "rule": "p10–p90"
+      },
+      "pro_dist": {
+        "n": 77,
+        "p5": -14.22,
+        "p10": -10.48,
+        "p25": -4.3,
+        "p50": -0.6,
+        "p75": 3.7,
+        "p90": 7.82,
+        "p95": 8.62,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "posture_stability": {
+      "avg": 2.9,
+      "range": [
+        0.0,
+        6.9
+      ],
+      "verified": true,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 77,
+        "percentiles": {
+          "p50": 2.9,
+          "range": [
+            0.0,
+            6.9
+          ]
+        },
+        "rule": "0–p90"
+      },
+      "pro_dist": {
+        "n": 77,
+        "p5": 1.68,
+        "p10": 2.0,
+        "p25": 2.3,
+        "p50": 2.9,
+        "p75": 4.2,
+        "p90": 6.86,
+        "p95": 8.7,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "early_extension": {
+      "avg": -0.3,
+      "range": [
+        -4.1,
+        2.0
+      ],
+      "verified": false,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 77,
+        "percentiles": {
+          "p50": -0.3,
+          "range": [
+            -4.1,
+            2.0
+          ]
+        },
+        "rule": "p10–p80"
+      },
+      "pro_dist": {
+        "n": 77,
+        "p5": -5.82,
+        "p10": -4.12,
+        "p25": -2.4,
+        "p50": -0.3,
+        "p75": 1.7,
+        "p90": 4.56,
+        "p95": 5.76,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    },
+    "transition_hand_path": {
+      "avg": 8.8,
+      "range": [
+        -18.3,
+        25.3
+      ],
+      "verified": false,
+      "calibration": {
+        "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+        "n": 75,
+        "percentiles": {
+          "p50": 8.8,
+          "range": [
+            -18.3,
+            25.3
+          ]
+        },
+        "rule": "p10–p80"
+      },
+      "pro_dist": {
+        "n": 75,
+        "p5": -26.39,
+        "p10": -18.26,
+        "p25": -7.15,
+        "p50": 8.8,
+        "p75": 19.7,
+        "p90": 31.4,
+        "p95": 36.49,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    }
+  },
+  "coaching_cues": {
+    "strike": [
+      "Weight forward at address and especially at impact — handle leads the clubhead through",
+      "Press the hands forward — shaft lean at impact is non-negotiable for irons"
+    ],
+    "distance": [
+      "Maximize X-factor while maintaining spine tilt — coil against a stable lead side",
+      "Weight shift and rotation must work together"
+    ],
+    "control": [
+      "Consistent setup = consistent ball flight — same spine tilt, same knee flex every shot",
+      "Weight on lead foot at impact pins down the low point"
+    ],
+    "full": [
+      "Evaluate all metrics — pay special attention to weight forward at impact"
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "_note": "Sources: Welch et al. 1995 (Med Sci Sports Exerc); Escamilla et al. 2009; Driveline Baseball biomechanics database; Coleman & Hale 1998. MLB averages from published research.",
+  "pros_sampled": [
+    "Mike Trout",
+    "Shohei Ohtani",
+    "Vladimir Guerrero Jr.",
+    "Freddie Freeman",
+    "Manny Machado"
+  ],
+  "hip_shoulder_separation_contact": {
+    "avg": 44.0,
+    "range": [
+      32.0,
+      58.0
+    ],
+    "unit": "degrees",
+    "note": "Separation between hip and shoulder rotation planes at contact. Welch et al. 1995."
+  },
+  "shoulder_tilt_contact": {
+    "avg": 18.0,
+    "range": [
+      12.0,
+      26.0
+    ],
+    "unit": "% of torso height",
+    "note": "Back shoulder drop at contact, normalized to torso length. Elite hitters show pronounced back-shoulder dip."
+  },
+  "hip_rotation_arc": {
+    "avg": 92.0,
+    "range": [
+      75.0,
+      110.0
+    ],
+    "unit": "degrees",
+    "note": "Total hip rotation from stance through finish. Full rotation indicates complete weight transfer."
+  },
+  "stride_length": {
+    "avg": 48.0,
+    "range": [
+      35.0,
+      62.0
+    ],
+    "unit": "% of body height",
+    "note": "Stride length as proportion of height. Escamilla et al. 2009. Camera must show full body."
+  },
+  "hand_path_angle": {
+    "avg": 9.0,
+    "range": [
+      3.0,
+      16.0
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "PROVISIONAL placeholder, no cited source yet. Hand-path angle over the last ~60 ms before contact (+ = upward). Baseball pitches arrive on a steeper downward plane than fastpitch, so the target is more upward than softball's. Replace with sourced values."
+  },
+  "goal_overrides": {
+    "power": {
+      "hand_path_angle": {
+        "avg": 11.0,
+        "range": [
+          6.0,
+          18.0
+        ]
+      }
+    },
+    "contact": {
+      "hand_path_angle": {
+        "avg": 6.0,
+        "range": [
+          0.0,
+          12.0
+        ]
+      }
+    }
+  }
+}

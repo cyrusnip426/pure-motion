@@ -1,0 +1,268 @@
+{
+  "status": "complete",
+  "progress": 100,
+  "step": "Done",
+  "sport": "golf",
+  "frames_total": 200,
+  "frames_detected": 200,
+  "summary": "No major fix for your goal — the metrics outside their range are low-priority or not yet calibrated for phone video; see the list below.",
+  "score": 98,
+  "priority_fix_key": null,
+  "strength_key": "x_factor",
+  "view": "face_on",
+  "view_source": "auto-detected",
+  "view_detected": "face_on",
+  "view_confidence": 0.67,
+  "view_notes": [
+    "Heads-up: the face-on turn measurements (shoulder/hip turn, X-factor, arc) are still being calibrated for phone video, so they count only a little and this score leans on few numbers. A down-the-line video gives a fuller read.",
+    "Spine tilt, knee flex, posture held, posture stability, early extension and transition hand path need a down-the-line video (camera behind you, looking at the target)."
+  ],
+  "goal_cues": [
+    "Maximize hip-shoulder separation — coil the torso against a stable lower body",
+    "Full shoulder turn: left shoulder under chin at the top"
+  ],
+  "reference_file": "golf_driver.json",
+  "unavailable": [
+    {
+      "key": "x_factor_stretch",
+      "label": "X-Factor Stretch (Top → Downswing)",
+      "reason": "Couldn't measure reliably on this swing"
+    },
+    {
+      "key": "spine_tilt_address",
+      "label": "Spine Tilt (Address)",
+      "reason": "Needs a down-the-line video"
+    },
+    {
+      "key": "knee_flex_address",
+      "label": "Knee Flex (Address)",
+      "reason": "Needs a down-the-line video"
+    },
+    {
+      "key": "posture_retention",
+      "label": "Posture Held (Address → Impact)",
+      "reason": "Needs a down-the-line video"
+    },
+    {
+      "key": "posture_stability",
+      "label": "Posture Stability (Tilt Wobble)",
+      "reason": "Needs a down-the-line video"
+    },
+    {
+      "key": "early_extension",
+      "label": "Early Extension (Hips → Ball)",
+      "reason": "Needs a down-the-line video"
+    },
+    {
+      "key": "transition_hand_path",
+      "label": "Hand Path in Transition",
+      "reason": "Needs a down-the-line video"
+    }
+  ],
+  "quality": {
+    "ok": true,
+    "level": "fair",
+    "reasons": [],
+    "warnings": [
+      "Video is 30 fps — timing metrics like tempo are only accurate to about ±33 ms. Slow-motion (120–240 fps) gives sharper results."
+    ],
+    "usable_fraction": 1.0,
+    "core_conf": 0.96,
+    "person_height": 0.52
+  },
+  "annotated_video_url": null,
+  "fps": 30.08,
+  "phases": [
+    {
+      "name": "address",
+      "frame": 116,
+      "conf": 0.85
+    },
+    {
+      "name": "top_of_backswing",
+      "frame": 147,
+      "conf": 0.8
+    },
+    {
+      "name": "impact",
+      "frame": 156,
+      "conf": 0.75
+    },
+    {
+      "name": "finish",
+      "frame": 172,
+      "conf": 0.7
+    }
+  ],
+  "time_scale": {
+    "factor": 1,
+    "inferred": false,
+    "downswing_s": 0.299,
+    "reason": "downswing 0.30 s at 1× real time",
+    "file_fps": 30.08,
+    "capture_fps": 30.1
+  },
+  "videos": [
+    {
+      "view": "face_on",
+      "label": "Face-on",
+      "url": null,
+      "fps": 30.08,
+      "phases": [
+        {
+          "name": "address",
+          "frame": 116,
+          "conf": 0.85
+        },
+        {
+          "name": "top_of_backswing",
+          "frame": 147,
+          "conf": 0.8
+        },
+        {
+          "name": "impact",
+          "frame": 156,
+          "conf": 0.75
+        },
+        {
+          "name": "finish",
+          "frame": 172,
+          "conf": 0.7
+        }
+      ],
+      "frames_total": 200,
+      "time_scale": {
+        "factor": 1,
+        "inferred": false,
+        "downswing_s": 0.299,
+        "reason": "downswing 0.30 s at 1× real time",
+        "file_fps": 30.08,
+        "capture_fps": 30.1
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "key": "shoulder_turn_top",
+      "label": "Shoulder Turn (Top)",
+      "value": 84.6,
+      "unit": "degrees",
+      "pro_avg": 58.7,
+      "pro_range": [
+        25.4,
+        115.0
+      ],
+      "in_range": true,
+      "delta": 25.9,
+      "higher_is_better": true,
+      "score": 100,
+      "provisional": true,
+      "priority": "low",
+      "view": "face_on",
+      "explanation": "How far your shoulders have turned away from the target at the top. Estimated from how narrow the shoulders and hips look as they turn (2D video). Lab studies with 3D markers report much bigger angles; the target here is what tour pros measure with this same 2D method (GolfDB clips), and it counts only a little toward your score until we confirm it on sharper footage.",
+      "fix": "Your shoulder turn at the top is in the target range."
+    },
+    {
+      "key": "hip_turn_top",
+      "label": "Hip Turn (Top)",
+      "value": 74.2,
+      "unit": "degrees",
+      "pro_avg": 51.2,
+      "pro_range": [
+        25.2,
+        112.8
+      ],
+      "in_range": true,
+      "delta": 23.0,
+      "higher_is_better": false,
+      "score": 100,
+      "provisional": true,
+      "priority": "low",
+      "view": "face_on",
+      "explanation": "How far your hips have turned at the top. Some turn is needed; too much lets the coil leak out. Estimated from how narrow the shoulders and hips look as they turn (2D video). Lab studies with 3D markers report much bigger angles; the target here is what tour pros measure with this same 2D method (GolfDB clips), and it counts only a little toward your score until we confirm it on sharper footage.",
+      "fix": "Your hip turn is in the target range."
+    },
+    {
+      "key": "x_factor",
+      "label": "X-Factor (Shoulders vs Hips)",
+      "value": 10.3,
+      "unit": "degrees",
+      "pro_avg": 12.0,
+      "pro_range": [
+        7.2,
+        19.9
+      ],
+      "in_range": true,
+      "delta": -1.7,
+      "higher_is_better": true,
+      "score": 100,
+      "provisional": true,
+      "priority": "low",
+      "view": "face_on",
+      "explanation": "How much further your shoulders turn than your hips, at the top and into the start of the downswing (McLean 1992). This coil stores energy for clubhead speed. Estimated from how narrow the shoulders and hips look as they turn (2D video). Lab studies with 3D markers report much bigger angles; the target here is what tour pros measure with this same 2D method (GolfDB clips), and it counts only a little toward your score until we confirm it on sharper footage.",
+      "fix": "Good coil between shoulders and hips."
+    },
+    {
+      "key": "shoulder_arc",
+      "label": "Shoulder Rotation Arc",
+      "value": 220.8,
+      "unit": "degrees",
+      "pro_avg": 206.1,
+      "pro_range": [
+        139.8,
+        291.1
+      ],
+      "in_range": true,
+      "delta": 14.7,
+      "higher_is_better": true,
+      "score": 100,
+      "provisional": true,
+      "priority": "low",
+      "view": "face_on",
+      "explanation": "Total shoulder rotation: the furthest turn back plus the furthest turn through to the finish. Estimated from how narrow the shoulders and hips look as they turn (2D video). Lab studies with 3D markers report much bigger angles; the target here is what tour pros measure with this same 2D method (GolfDB clips), and it counts only a little toward your score until we confirm it on sharper footage.",
+      "fix": "Your shoulder turn is in the target range."
+    },
+    {
+      "key": "head_movement",
+      "label": "Head Movement (Address → Impact)",
+      "value": 22.2,
+      "unit": "% torso",
+      "pro_avg": 24.0,
+      "pro_range": [
+        0.0,
+        40.0
+      ],
+      "in_range": true,
+      "delta": -1.8,
+      "higher_is_better": false,
+      "score": 100,
+      "provisional": true,
+      "priority": "low",
+      "view": "",
+      "explanation": "How far your head travels between address and impact, as a % of torso length. Some movement is normal; a lot makes the low point of the swing hard to repeat.",
+      "fix": "Your head stays nicely stable."
+    },
+    {
+      "key": "tempo_ratio",
+      "label": "Tempo (Back : Down)",
+      "value": 2.33,
+      "unit": ":1",
+      "pro_avg": 3.0,
+      "pro_range": [
+        2.5,
+        3.5
+      ],
+      "in_range": false,
+      "delta": -0.7,
+      "higher_is_better": true,
+      "score": 89,
+      "provisional": false,
+      "priority": "low",
+      "view": "",
+      "explanation": "Backswing time ÷ downswing time (698 ms : 299 ms). Tour pros measured 2.5–3.5 (mean ~3) with backswings of ~0.7–0.8 s (Grober & Cholewicki); skilled amateurs in a lab ran ~2.6–2.75 (Sinclair 2014). At 30 fps the downswing is only ~8 frames, so one frame shifts this by ~0.3 — film at 60 fps or more for a precise number. Filmed under 60 fps, so this counts only a little toward your score.",
+      "fix": "Your backswing is quick compared with your downswing. Let the takeaway breathe — count 'one-two-three' to the top, 'four' at impact."
+    }
+  ],
+  "club_type": "driver",
+  "goal": "distance"
+}

@@ -1,0 +1,5 @@
+file,group,club,view,capture_fps,handicap,ball_speed
+range_day1/driver_fo_01.MOV,me,driver,face_on,240,,
+range_day1/driver_dtl_01.MOV,me,driver,down_the_line,240,,
+team/alex_iron_dtl.MOV,low_hcp,iron,down_the_line,,4,
+team/sam_iron_dtl.MOV,high_hcp,iron,down_the_line,,22,

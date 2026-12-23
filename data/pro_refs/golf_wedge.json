@@ -1,0 +1,138 @@
+{
+  "_meta": {
+    "sport": "golf",
+    "club": "wedge",
+    "sources": [
+      "Hume PA et al. (2005) The role of biomechanics in maximising distance in golf. Sports Med.",
+      "Fradkin AJ et al. (2004) Influences on performance in golf. Br J Sports Med.",
+      "Pelz D (2000) Dave Pelz's Short Game Bible. Doubleday.",
+      "Golf Digest 2023 TrackMan data: average attack angles and spin loft by club.",
+      "Sinclair J et al. (2014) Three-dimensional kinematic differences between the driver, 6 iron and 9 iron golf clubs. J Athl Enhancement 3:3.",
+      "Myers J et al. (2008) The role of upper torso and pelvis rotation in driving performance during the golf swing. J Sports Sci 26(2):181-188.",
+      "Meister DW et al. (2011) Rotational biomechanics of the elite golf swing: benchmarks for amateurs. J Appl Biomech 27:242-251.",
+      "Yamamoto K et al. (2023) Single-camera markerless 2D analysis of forward tilt and club trajectory. Front Sports Act Living 5:1272038."
+    ],
+    "note": "Wedge mechanics prioritize a steep descending blow for spin and distance control. Full shoulder turn is intentionally shorter. Ranges reflect 60-100% swing wedge shots."
+  },
+  "metrics": {
+    "spine_tilt_address": {
+      "avg": 39.0,
+      "range": [
+        32.0,
+        46.0
+      ],
+      "unit": "degrees",
+      "description": "Forward trunk tilt at address. Narrow stance, slightly forward ball position for descending strike.",
+      "goal_priority": {
+        "control": "critical",
+        "spin": "high",
+        "full": "high",
+        "consistency": "medium"
+      },
+      "verified": false,
+      "note": "Driver value kept from the original file (citation not re-checked). Other clubs shifted by Sinclair 2014's between-club differences: torso tilt at address driver 16.7°, 6i 25.5°, 9i 27.1° — irons ~9–10° MORE bent over than the driver (the old file had it backwards). Mean tilt isn't linked to skill (Yamamoto 2023), so it's weighted for setup, not scoring."
+    },
+    "x_factor": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "knee_flex_address": {
+      "avg": 20.8,
+      "range": [
+        14.0,
+        28.0
+      ],
+      "unit": "degrees",
+      "description": "Knee flexion at address. Narrow wedge stance requires less flex.",
+      "goal_priority": {
+        "control": "medium",
+        "spin": "medium",
+        "full": "medium"
+      },
+      "verified": false,
+      "note": "Sinclair 2014: knee flexion at address driver 15.8±9.0°, irons ~2–5° more bent (6i/9i). Old file had wedge straighter than driver — reversed here."
+    },
+    "shoulder_arc": {
+      "goal_priority": {
+        "distance": "low",
+        "consistency": "low",
+        "shape": "low",
+        "full": "low",
+        "strike": "low",
+        "control": "low",
+        "spin": "low"
+      }
+    },
+    "weight_forward_impact": {
+      "avg": 76.0,
+      "range": [
+        65.0,
+        88.0
+      ],
+      "unit": "percent",
+      "description": "Lead-foot weight at impact. Even more critical for wedges — steep attack angle requires forward pressure.",
+      "goal_priority": {
+        "control": "critical",
+        "spin": "critical",
+        "full": "critical"
+      }
+    },
+    "posture_retention": {
+      "avg": -4.0,
+      "range": [
+        -9.0,
+        1.0
+      ],
+      "verified": false,
+      "calibration": {
+        "source": "borrowed from driver (only 4 GolfDB wedge swings)",
+        "n": 4,
+        "rule": "driver values"
+      }
+    },
+    "posture_stability": {
+      "verified": false,
+      "calibration": {
+        "source": "borrowed from driver (only 4 GolfDB wedge swings)",
+        "n": 4,
+        "rule": "driver values"
+      }
+    },
+    "early_extension": {
+      "verified": false,
+      "calibration": {
+        "source": "borrowed from driver (only 4 GolfDB wedge swings)",
+        "n": 4,
+        "rule": "driver values"
+      }
+    },
+    "transition_hand_path": {
+      "verified": false,
+      "calibration": {
+        "source": "borrowed from driver (only 4 GolfDB wedge swings)",
+        "n": 4,
+        "rule": "driver values"
+      }
+    }
+  },
+  "coaching_cues": {
+    "control": [
+      "Swing arc length = distance control — consistent back-swing length is the wedge game's secret",
+      "Weight forward at address: 55-60% on lead foot before you even start the swing"
+    ],
+    "spin": [
+      "Steep angle of attack — handle forward, ball back in stance, feel the club 'thud' into the ground",
+      "Accelerate through the ball — decelerating into impact is the most common wedge error"
+    ],
+    "full": [
+      "Evaluate all metrics — control and consistency are more important than power here"
+    ]
+  }
+}

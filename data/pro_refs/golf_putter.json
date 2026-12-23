@@ -1,0 +1,106 @@
+{
+  "_meta": {
+    "sport": "golf",
+    "club": "putter",
+    "note": "PROVISIONAL putting reference. Every range below is a placeholder estimate (verified: false) until replaced with cited sources and our own reference strokes. Video-only: putter face and path need the sensor."
+  },
+  "metrics": {
+    "tempo_putt": {
+      "avg": 2.0,
+      "range": [
+        1.7,
+        2.4
+      ],
+      "unit": ":1",
+      "verified": false,
+      "note": "Backstroke ÷ forward-stroke time. Grober (Resonance in Putting): proficient putters run close to 2:1 and total stroke time barely changes with putt length. Centre cited; band width is ours.",
+      "goal_priority": {
+        "distance_control": "critical",
+        "start_line": "medium",
+        "full": "high"
+      },
+      "sources": [
+        "Grober RD. Resonance in putting. arXiv 0903.1762."
+      ],
+      "shape": "style"
+    },
+    "stroke_ratio": {
+      "avg": 1.15,
+      "range": [
+        0.9,
+        1.4
+      ],
+      "unit": "x",
+      "verified": false,
+      "note": "Through-stroke length / backstroke length (hands). Face-on only.",
+      "goal_priority": {
+        "distance_control": "high",
+        "start_line": "low",
+        "full": "medium"
+      },
+      "shape": "style"
+    },
+    "head_movement": {
+      "avg": 2.0,
+      "range": [
+        0.0,
+        4.0
+      ],
+      "unit": "% torso",
+      "verified": false,
+      "note": "Largest head movement from address to just after impact.",
+      "goal_priority": {
+        "distance_control": "medium",
+        "start_line": "critical",
+        "full": "high"
+      },
+      "shape": "fault_high",
+      "pro_dist_by_view": null
+    },
+    "hip_sway": {
+      "avg": 1.5,
+      "range": [
+        0.0,
+        3.0
+      ],
+      "unit": "% torso",
+      "verified": false,
+      "note": "Largest hip-centre movement during the stroke.",
+      "goal_priority": {
+        "distance_control": "low",
+        "start_line": "high",
+        "full": "medium"
+      },
+      "shape": "fault_high"
+    },
+    "arm_triangle": {
+      "avg": 2.0,
+      "range": [
+        0.0,
+        5.0
+      ],
+      "unit": "% change",
+      "verified": false,
+      "note": "Largest change in shoulder-centre-to-hands distance during the stroke.",
+      "goal_priority": {
+        "distance_control": "medium",
+        "start_line": "high",
+        "full": "medium"
+      },
+      "shape": "fault_high"
+    }
+  },
+  "coaching_cues": {
+    "distance_control": [
+      "Same rhythm on every putt: longer putts get a longer stroke, not a faster one",
+      "Swing through at least as far as you swing back"
+    ],
+    "start_line": [
+      "Quiet head and lower body: the stroke comes from the shoulders",
+      "Arms and putter move as one piece, with no wrist flick"
+    ],
+    "full": [
+      "Evaluate every putting metric against the target ranges"
+    ]
+  }
+}

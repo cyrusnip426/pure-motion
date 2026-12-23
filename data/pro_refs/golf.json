@@ -1,0 +1,548 @@
+{
+  "_note": "Ranges marked verified:false are provisional (our estimate or a 3D-lab number applied to a 2D measurement). 'sources' on each metric name the papers the number was taken from. Paper list in data/pro_refs/AUDIT.md.",
+  "spine_tilt_address": {
+    "avg": 31.2,
+    "range": [
+      24.0,
+      38.4
+    ],
+    "unit": "degrees",
+    "note": "Forward lean from vertical; measured at setup. Needs a down-the-line camera (face-on shows side bend instead).",
+    "shape": "style"
+  },
+  "x_factor": {
+    "avg": 12.0,
+    "range": [
+      7.2,
+      19.9
+    ],
+    "unit": "degrees",
+    "note": "PROVISIONAL, LOW WEIGHT. Face-on 2D estimate from foreshortening. Lab (3D) studies report much larger values; pros measured our way: median 12.0, p10–p90 7.2–19.9 (n=184, 160 px broadcast clips — noisy). Recheck on full-resolution footage.",
+    "verified": false,
+    "sources": [
+      "meister",
+      "myers"
+    ],
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "low",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 184,
+      "percentiles": {
+        "p10": 7.2,
+        "p50": 12.0,
+        "p90": 19.9
+      },
+      "rule": "p10–p90, driver+fairway+iron pooled"
+    },
+    "shape": "style",
+    "pro_dist": {
+      "n": 192,
+      "p5": 3.56,
+      "p10": 7.2,
+      "p25": 10.28,
+      "p50": 12.1,
+      "p75": 14.2,
+      "p90": 19.7,
+      "p95": 23.04,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "knee_flex_address": {
+    "avg": 16.2,
+    "range": [
+      10.0,
+      24.0
+    ],
+    "unit": "degrees",
+    "note": "Knee flexion at address, measured as deviation from fully extended. Needs a down-the-line camera.",
+    "shape": "style"
+  },
+  "shoulder_arc": {
+    "avg": 206.1,
+    "range": [
+      139.8,
+      291.1
+    ],
+    "unit": "degrees",
+    "note": "PROVISIONAL, LOW WEIGHT. Face-on 2D estimate from foreshortening. Lab (3D) studies report much larger values; pros measured our way: median 206.1, p10–p90 139.8–291.1 (n=367, 160 px broadcast clips — noisy). Recheck on full-resolution footage.",
+    "verified": false,
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 367,
+      "percentiles": {
+        "p10": 139.8,
+        "p50": 206.1,
+        "p90": 291.1
+      },
+      "rule": "p10–p90, driver+fairway+iron pooled"
+    },
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "low",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "shape": "style",
+    "pro_dist": {
+      "n": 377,
+      "p5": 104.78,
+      "p10": 139.84,
+      "p25": 176.7,
+      "p50": 208.7,
+      "p75": 244.8,
+      "p90": 290.78,
+      "p95": 309.24,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "hip_arc": {
+    "avg": 192.0,
+    "range": [
+      170.0,
+      215.0
+    ],
+    "unit": "degrees",
+    "note": "Total hip rotation arc address through finish."
+  },
+  "posture_retention": {
+    "avg": -2.9,
+    "range": [
+      -11.0,
+      6.8
+    ],
+    "unit": "degrees",
+    "verified": true,
+    "note": "Change in forward tilt address→impact (− = standing up). Pro median −2.9° matches Sinclair 2014's ~−4°. Range = GolfDB pro p10–p90 (driver).",
+    "goal_priority": {
+      "distance": "medium",
+      "consistency": "critical",
+      "shape": "high",
+      "full": "high",
+      "strike": "critical",
+      "control": "high",
+      "spin": "high"
+    },
+    "sources": [
+      "sinclair"
+    ],
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 422,
+      "percentiles": {
+        "p10": -11.0,
+        "p50": -2.9,
+        "p90": 6.8
+      },
+      "rule": "p10–p90"
+    },
+    "shape": "fault_low"
+  },
+  "early_extension": {
+    "avg": 2.0,
+    "range": [
+      -3.0,
+      5.1
+    ],
+    "unit": "% body height",
+    "verified": false,
+    "note": "PROVISIONAL. Hip shift toward the ball, % body height (Martin 2026 method). Pros measured a median +2.0% (driver), so the old +1.8% limit flagged most pros. Range = pro p10–p80; stays provisional because broadcast camera movement affects displacement metrics.",
+    "goal_priority": {
+      "distance": "medium",
+      "consistency": "high",
+      "shape": "critical",
+      "full": "high",
+      "strike": "high",
+      "control": "high",
+      "spin": "medium"
+    },
+    "sources": [
+      "martin"
+    ],
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 422,
+      "percentiles": {
+        "p10": -3.0,
+        "p50": 2.0,
+        "p80": 5.1,
+        "p90": 7.2
+      },
+      "rule": "p10–p80 (camera movement inflates the upper tail)"
+    },
+    "shape": "fault_high",
+    "pro_dist": {
+      "n": 584,
+      "p5": -5.28,
+      "p10": -3.2,
+      "p25": -1.02,
+      "p50": 1.4,
+      "p75": 4.1,
+      "p90": 6.77,
+      "p95": 8.4,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "transition_hand_path": {
+    "avg": 4.0,
+    "range": [
+      -22.0,
+      22.0
+    ],
+    "unit": "% torso",
+    "verified": false,
+    "note": "PROVISIONAL, LOW WEIGHT. Pros spread from −22 to +34% torso with a median of +4 (i.e. the 2D measure calls the typical pro slightly 'over the top') — it doesn't separate good from bad swings well in 2D, matching Yamamoto 2023 (club loop is individual). Shown for reference.",
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "medium",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "sources": [
+      "martin",
+      "yamamoto"
+    ],
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 399,
+      "percentiles": {
+        "p10": -21.9,
+        "p50": 4.0,
+        "p80": 22.0,
+        "p90": 33.8
+      },
+      "rule": "p10–p80"
+    },
+    "shape": "fault_high",
+    "pro_dist": {
+      "n": 554,
+      "p5": -26.04,
+      "p10": -19.78,
+      "p25": -6.83,
+      "p50": 5.2,
+      "p75": 19.3,
+      "p90": 31.81,
+      "p95": 38.88,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "head_movement": {
+    "avg": 17.0,
+    "range": [
+      0.0,
+      25.0
+    ],
+    "unit": "% torso",
+    "verified": false,
+    "note": "PROVISIONAL. Nose displacement address→impact, % torso. Pros: down-the-line median 17 (p80 25); face-on median 24 (p80 ~40) — face-on reads higher because the nose moves sideways when the head rotates. Old 0–15 band flagged most pros.",
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "high",
+      "shape": "medium",
+      "full": "medium",
+      "strike": "high",
+      "control": "high",
+      "spin": "medium"
+    },
+    "range_by_view": {
+      "down_the_line": {
+        "avg": 17.0,
+        "range": [
+          0.0,
+          25.0
+        ]
+      },
+      "face_on": {
+        "avg": 24.0,
+        "range": [
+          0.0,
+          40.0
+        ]
+      }
+    },
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 1004,
+      "percentiles": {
+        "dtl_p50": 16.7,
+        "dtl_p80": 24.9,
+        "fo_p50": 24.0,
+        "fo_p80": 43.3
+      },
+      "rule": "0–p80 per camera view"
+    },
+    "shape": "fault_high",
+    "pro_dist_by_view": {
+      "down_the_line": {
+        "n": 551,
+        "p5": 4.55,
+        "p10": 6.7,
+        "p25": 11.4,
+        "p50": 16.9,
+        "p75": 22.7,
+        "p90": 30.9,
+        "p95": 35.05,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      },
+      "face_on": {
+        "n": 421,
+        "p5": 4.3,
+        "p10": 7.6,
+        "p25": 13.6,
+        "p50": 23.5,
+        "p75": 38.0,
+        "p90": 64.8,
+        "p95": 89.1,
+        "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+      }
+    }
+  },
+  "tempo_ratio": {
+    "avg": 3.0,
+    "range": [
+      2.5,
+      3.5
+    ],
+    "unit": ":1",
+    "verified": true,
+    "note": "Backswing ÷ downswing time. Grober & Cholewicki: tour players 2.5–3.5, mean ~3.0, backswing ~0.7–0.8 s. Sinclair 2014 skilled amateurs (500 Hz): driver 0.80/0.31 s, 6i 0.77/0.28 s, 9i 0.76/0.29 s.",
+    "goal_priority": {
+      "distance": "medium",
+      "consistency": "high",
+      "shape": "medium",
+      "full": "medium",
+      "strike": "medium",
+      "control": "high",
+      "spin": "medium"
+    },
+    "sources": [
+      "grober",
+      "sinclair"
+    ],
+    "shape": "style"
+  },
+  "shoulder_turn_top": {
+    "avg": 58.7,
+    "range": [
+      25.4,
+      115.0
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "PROVISIONAL, LOW WEIGHT. Face-on 2D estimate from foreshortening. Lab (3D) studies report much larger values; pros measured our way: median 58.7, p10–p90 25.4–115.0 (n=367, 160 px broadcast clips — noisy). Recheck on full-resolution footage.",
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "low",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "sources": [
+      "meister",
+      "myers"
+    ],
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 367,
+      "percentiles": {
+        "p10": 25.4,
+        "p50": 58.7,
+        "p90": 115.0
+      },
+      "rule": "p10–p90, driver+fairway+iron pooled"
+    },
+    "shape": "style",
+    "pro_dist": {
+      "n": 377,
+      "p5": 1.2,
+      "p10": 24.58,
+      "p25": 44.3,
+      "p50": 58.7,
+      "p75": 80.8,
+      "p90": 114.96,
+      "p95": 136.16,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "hip_turn_top": {
+    "avg": 51.2,
+    "range": [
+      25.2,
+      112.8
+    ],
+    "unit": "degrees",
+    "verified": false,
+    "note": "PROVISIONAL, LOW WEIGHT. Face-on 2D estimate from foreshortening. Lab (3D) studies report much larger values; pros measured our way: median 51.2, p10–p90 25.2–112.8 (n=184, 160 px broadcast clips — noisy). Recheck on full-resolution footage.",
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "low",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "sources": [
+      "meister",
+      "myers"
+    ],
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 184,
+      "percentiles": {
+        "p10": 25.2,
+        "p50": 51.2,
+        "p90": 112.8
+      },
+      "rule": "p10–p90, driver+fairway+iron pooled"
+    },
+    "shape": "style",
+    "pro_dist": {
+      "n": 192,
+      "p5": 15.51,
+      "p10": 25.71,
+      "p25": 38.08,
+      "p50": 51.7,
+      "p75": 79.1,
+      "p90": 113.73,
+      "p95": 134.91,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "sources": {
+    "meister": "Meister DW et al. (2011) Rotational biomechanics of the elite golf swing: benchmarks for amateurs. J Appl Biomech 27:242-251.",
+    "myers": "Myers J et al. (2008) The role of upper torso and pelvis rotation in driving performance during the golf swing. J Sports Sci 26(2):181-188.",
+    "cheetham": "Cheetham PJ et al. The importance of stretching the 'X-Factor' in the downswing of golf: the 'X-Factor Stretch'. (Skill Technologies white paper; not peer reviewed.)",
+    "sinclair": "Sinclair J et al. (2014) Three-dimensional kinematic differences between the driver, 6 iron and 9 iron golf clubs. J Athl Enhancement 3:3.",
+    "yamamoto": "Yamamoto K et al. (2023) Single-camera markerless 2D analysis of forward tilt and club trajectory. Front Sports Act Living 5:1272038.",
+    "martin": "Martin O, Clark, Keshtmand (2026) Detecting common golfing faults using AI and video-derived biomechanical features. arXiv 2611.11515 (preprint, not peer reviewed).",
+    "grober": "Grober RD & Cholewicki J. Towards a biomechanical understanding of tempo in the golf swing. arXiv physics/0611291.",
+    "grober_putt": "Grober RD. Resonance in putting. arXiv 0903.1762.",
+    "hume": "Hume PA, Keogh J, Reid D (2005) The role of biomechanics in maximising distance and accuracy of golf shots. Sports Med 35(5):429-449."
+  },
+  "posture_stability": {
+    "avg": 2.7,
+    "range": [
+      0.0,
+      5.4
+    ],
+    "unit": "degrees",
+    "verified": true,
+    "sources": [
+      "yamamoto"
+    ],
+    "note": "SD of ear→hip tilt address→impact (Yamamoto 2023). Range: up to the GolfDB pro 90th percentile (driver).",
+    "goal_priority": {
+      "distance": "medium",
+      "consistency": "critical",
+      "shape": "high",
+      "full": "high",
+      "strike": "critical",
+      "control": "high",
+      "spin": "high"
+    },
+    "calibration": {
+      "source": "GolfDB (McNally et al. 2019) pro swings run through our own pipeline, Dec 2026",
+      "n": 417,
+      "percentiles": {
+        "p10": 1.7,
+        "p50": 2.7,
+        "p90": 5.4
+      },
+      "rule": "0–p90 (lower is better)"
+    },
+    "shape": "fault_high",
+    "pro_dist": {
+      "n": 579,
+      "p5": 1.5,
+      "p10": 1.7,
+      "p25": 2.1,
+      "p50": 2.7,
+      "p75": 3.8,
+      "p90": 5.3,
+      "p95": 6.82,
+      "source": "GolfDB pro swings through our pipeline (Dec 2026)"
+    }
+  },
+  "x_factor_stretch": {
+    "avg": 19.0,
+    "range": [
+      14.0,
+      35.0
+    ],
+    "unit": "%",
+    "verified": false,
+    "sources": [
+      "cheetham",
+      "meister"
+    ],
+    "note": "PROVISIONAL. Growth of shoulder–hip separation from the top to its peak, % of the top value. Cheetham: skilled 19% vs less-skilled 13% (X-factor at the top itself didn't differ). White paper, 30 Hz. CALIBRATION (Dec 2026, 100 GolfDB pro swings through our 2D method): pros measured X-factor ~11–13°, shoulder turn ~60–75° — far below the 3D lab targets, so these targets don't fit our 2D measurement yet. Weighted low until recalibrated on full-resolution footage.",
+    "goal_priority": {
+      "distance": "low",
+      "consistency": "low",
+      "shape": "low",
+      "full": "low",
+      "strike": "low",
+      "control": "low",
+      "spin": "low"
+    },
+    "shape": "fault_low"
+  },
+  "consistency": {
+    "_note": "Swing-to-swing spread of tour pros measured with our pipeline: median within-player standard deviation over GolfDB players with 3+ swings of the same club and camera angle (Dec 2026). Includes measurement noise from 160 px broadcast clips, so it is a lenient benchmark. A spread at or below this counts as pro-level consistency.",
+    "metrics": {
+      "spine_tilt_address": {
+        "pro_sd": 2.9,
+        "groups": 60
+      },
+      "knee_flex_address": {
+        "pro_sd": 4.5,
+        "groups": 60
+      },
+      "posture_retention": {
+        "pro_sd": 4.0,
+        "groups": 60
+      },
+      "posture_stability": {
+        "pro_sd": 0.73,
+        "groups": 59
+      },
+      "early_extension": {
+        "pro_sd": 2.5,
+        "groups": 60
+      },
+      "transition_hand_path": {
+        "pro_sd": 13.5,
+        "groups": 58
+      },
+      "head_movement": {
+        "pro_sd": 9.2,
+        "groups": 106
+      },
+      "tempo_ratio": {
+        "pro_sd": 1.1,
+        "groups": 106
+      },
+      "x_factor": {
+        "pro_sd": 2.5,
+        "groups": 17
+      }
+    }
+  },
+  "_scoring": "Scores use the pro distribution (pro_dist percentiles) and the metric's shape: 'style' = 100 across the middle half of pros (p25–p75), 80 at p10/p90, 60 at p5/p95; 'fault_high'/'fault_low' = 100 up to the typical pro (p50) on the good side, 90 at p75, 75 at p90, 60 at p95 on the bad side. No pro_dist → percentiles estimated from the target range (taken as p10–p90)."
+}

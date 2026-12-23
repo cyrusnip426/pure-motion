@@ -1,0 +1,28 @@
+{
+  "_note": "Sources: Elliott et al. 2003 (Sports Biomechanics); Landlinger et al. 2010; Roetert & Ellenbecker 2007 (Complete Conditioning for Tennis). ATP forehand data.",
+  "pros_sampled": ["Rafael Nadal", "Novak Djokovic", "Carlos Alcaraz", "Jannik Sinner", "Roger Federer"],
+  "hip_shoulder_separation_contact": {
+    "avg": 38.0,
+    "range": [28.0, 50.0],
+    "unit": "degrees",
+    "note": "Shoulder-hip lag at forehand contact. Elliott et al. 2003."
+  },
+  "racket_drop_pct": {
+    "avg": 82.0,
+    "range": [65.0, 95.0],
+    "unit": "%",
+    "note": "% of pre-contact frames where wrist is below elbow (racket drop / waiter's tray). Elliott et al. 2003."
+  },
+  "finish_shoulder_hip_sep": {
+    "avg": 35.0,
+    "range": [22.0, 50.0],
+    "unit": "degrees",
+    "note": "Shoulder rotation beyond hip at follow-through. Indicates complete kinetic chain extension."
+  },
+  "contact_point_distance": {
+    "avg": 55.0,
+    "range": [40.0, 72.0],
+    "unit": "% of arm length",
+    "note": "Contact distance from body center, normalized to arm length. Roetert & Ellenbecker 2007."
+  }
+}

@@ -141,3 +141,21 @@ def test_plan_rejects_metric_that_is_not_an_option(client):
     uid = signup(client)
     A.save_analysis("s1", uid, _report())
     assert client.post("/api/plan", json={"club": "driver", "metric": "spine_tilt_address"}).status_code == 400
+
+
+def test_plan_offers_the_clubface_when_it_causes_the_curve(client):
+    uid = signup(client)
+    rep = _report()
+    rep["metrics"][0]["value"] = 4.0           # early extension in range: nothing else to fix
+    rep["videos"] = [{"view": "down_the_line", "swings": [],
+                      "ball_flight": {"available": True, "right_handed": True,
+                                      "club": {"swings": 2, "path_deg": 2.2, "attack_deg": 4.2, "face_to_path": 10.8,
+                                               "face_deg": 13.0, "curve": "slice", "path_word": "in-to-out",
+                                               "face_word": "open to the path"}}}]
+    A.save_analysis("s1", uid, rep)
+    c = client.get("/api/plan?club=driver").json()["candidates"]
+    top = c[0]
+    assert top["metric"] == "face_to_path" and top["direction"] == "lower" and top["target"] == 2.0
+    assert {d["id"] for d in top["drills"]} & {"toe_up", "grip_check", "start_gate"}
+    p = client.post("/api/plan", json={"club": "driver", "metric": "face_to_path"}).json()["plan"]
+    assert p["baseline"] == 10.8

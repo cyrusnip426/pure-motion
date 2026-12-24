@@ -616,6 +616,13 @@ svg.angle .cam { fill: var(--tracer); stroke: var(--tracer); stroke-width: 2; } 
 .bf-row .l { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 4px; letter-spacing: 0; }
 .bf-row .warn { color: #9A5B00; }
 .bf-row.miss { color: var(--ink-3); }
+.bf-club { grid-column: 2 / -1; font-size: 12.5px; color: var(--ink-2); margin-top: -2px; }
+.bf-why { margin-top: 22px; padding: 16px 18px; background: var(--paper-2); }
+.bf-why .lab { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; }
+.bf-why .lab i { font-style: normal; color: var(--tracer); margin-left: 8px; }
+.bf-why p { font-size: 13.5px; color: var(--ink-2); margin: 4px 0 0; max-width: 760px; }
+.bf-why b.bad { color: #B3261E; text-transform: capitalize; }
+.bf-why .bf-stats b { text-transform: capitalize; }
 .auto-chip { grid-column: 2 / -1; font-size: 12.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -4px; }
 .auto-chip i { font-style: normal; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tracer); }
 .auto-chip button { font: 600 12px var(--f-body); border: 1.5px solid var(--ink); background: transparent; padding: 3px 8px; cursor: pointer; color: var(--ink); }
@@ -2028,7 +2035,7 @@ async function fillDrillLinks() {
 }
 
 const METRIC_NAMES = {
-  early_extension: 'Early extension', posture_retention: 'Posture held', posture_stability: 'Posture stability',
+  face_to_path: 'Face to path (curve)', early_extension: 'Early extension', posture_retention: 'Posture held', posture_stability: 'Posture stability',
   spine_tilt_address: 'Spine tilt', knee_flex_address: 'Knee flex', transition_hand_path: 'Hand path',
   shoulder_turn_top: 'Shoulder turn', head_movement: 'Head movement', tempo_ratio: 'Tempo',
   x_factor: 'X-factor', x_factor_stretch: 'X-factor stretch', tempo_putt: 'Putting tempo',
@@ -2239,7 +2246,8 @@ function renderBallFlight(videos) {
   const list = rows.map(r => !r.b || !r.b.found
     ? `<div class="bf-row miss"><b>Swing ${r.n}</b><span>Ball not tracked</span><span class="l">—</span></div>`
     : `<div class="bf-row"><b>Swing ${r.n}</b><span>${sideTxt(r.b.vs_stock_deg, 'stock line')}${Math.abs(r.b.vs_stock_deg) >= 0.5 ? ' of stock' : ''}${range ? ` <small style="color:var(--ink-3)">· ${sideTxt(r.b.start_deg, 'line')} of the range line</small>` : ''}${r.b.confidence === 'low' ? ' <small style="color:var(--ink-3)">· rough</small>' : ''}</span>
-       <span class="l ${r.b.low_launch ? 'warn' : ''}">${r.b.launch_deg.toFixed(0)}° up${r.b.low_launch ? ' · low' : ''}</span></div>`).join('');
+       <span class="l ${r.b.low_launch ? 'warn' : ''}">${r.b.launch_deg.toFixed(0)}° up${r.b.low_launch ? ' · low' : ''}</span>
+       ${r.b.club && r.b.club.found ? `<span class="bf-club">Club path ${Math.abs(r.b.club.path_deg).toFixed(1)}° ${esc(r.b.club.path_word)} · face ${Math.abs(r.b.club.face_to_path).toFixed(0)}° ${esc(r.b.club.face_word)} · likely <b>${esc(r.b.club.curve)}</b></span>` : ''}</div>`).join('');
   return `<div class="section rise" style="--d:5">
     <div class="section-h"><h4>Ball flight</h4><span>measured from the video · ${found.length}/${rows.length} shots tracked</span></div>
     <div class="bf-wrap">${found.length ? fan : ''}
@@ -2251,6 +2259,19 @@ function renderBallFlight(videos) {
         <div class="bf-row" style="font-family:var(--f-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)"><span>Swing</span><span>Start direction</span><span class="l">Launch</span></div>
         ${list}
       </div></div>
+    ${bf.club ? `<div class="bf-why">
+      <div class="lab">Why it curves <i>experimental</i></div>
+      <div class="bf-stats">
+        <div><b>${Math.abs(bf.club.path_deg).toFixed(1)}°</b><span>club path · ${esc(bf.club.path_word)}</span></div>
+        <div><b>${Math.abs(bf.club.face_to_path).toFixed(0)}°</b><span>face ${esc(bf.club.face_word)}</span></div>
+        <div><b>${bf.club.attack_deg > 0 ? '+' : ''}${bf.club.attack_deg.toFixed(0)}°</b><span>angle of attack</span></div>
+        <div><b class="${['slice', 'hook'].includes(bf.club.curve) ? 'bad' : ''}">${esc(bf.club.curve)}</b><span>likely curve</span></div>
+      </div>
+      <p>${bf.club.curve === 'straight' ? 'The face is close to square to your swing path, so the ball should fly fairly straight.'
+        : `The ball curves toward where the face points relative to the path. Your face is ${Math.abs(bf.club.face_to_path).toFixed(0)}° ${esc(bf.club.face_word)}, which is what makes a ${esc(bf.club.curve)}. ${Math.abs(bf.club.face_to_path) >= 4 ? 'The face is the bigger fix here, more than the path.' : ''}`}
+        From ${bf.club.swings} clean clubhead track${bf.club.swings === 1 ? '' : 's'}; the face is estimated from start line and path, not seen directly, and not yet checked against a launch monitor.</p>
+      ${Math.abs(bf.club.face_to_path) >= 2 ? `<button class="drill-link" data-metric="face_to_path" data-when="${(bf.club.face_to_path > 0) === (bf.right_handed !== false) ? 'high' : 'low'}"></button>` : ''}
+    </div>` : ''}
     <p class="tag-note">${esc(bf.note)} Angles in the picture are drawn twice as wide so small differences show. Dashed = launched low (possible thin); faded = rough track.</p>
   </div>`;
 }
@@ -2407,7 +2428,7 @@ function renderPlan(data) {
   return head(`week ${p.week} of 2${p.overdue ? ' · time to review' : ''} · ${done}/6 practices`) + `
     <div class="plan-top">
       <div>
-        <h5>${p.direction === 'lower' ? 'Bring down' : 'Bring up'} your ${esc(p.label.split(' (')[0].toLowerCase())}</h5>
+        <h5>${p.metric === 'face_to_path' ? 'Square the face to your path' : `${p.direction === 'lower' ? 'Bring down' : 'Bring up'} your ${esc(p.label.split(' (')[0].toLowerCase())}`}</h5>
         <div class="pc-num">${numFmt(p.baseline, U)} <span>→</span> ${numFmt(p.target, U)}</div>
         ${(U || '').startsWith('%') ? `<small class="pc-unit">${esc(U)}</small>` : ''}
         <p>${esc(p.reason || '')}</p>
@@ -2455,7 +2476,8 @@ async function loadPlanCheck(data) {
   try { const r = await fetch('/api/plan?club=' + encodeURIComponent(data.club_type)); if (r.ok) j = await r.json(); } catch (e) {}
   const p = j && j.plan, el = document.getElementById('plan-check');
   if (!p || !el) return;
-  const m = (data.metrics || []).find(x => x.key === p.metric);
+  const club = ((data.videos || []).find(v => v.ball_flight && v.ball_flight.club) || {}).ball_flight;
+  const m = p.metric === 'face_to_path' ? (club ? { value: club.club.face_to_path } : null) : (data.metrics || []).find(x => x.key === p.metric);
   const id = reportId(data);
   if (!m || !id || !p.checks.some(c => c.id === id)) return;     // only sessions filmed during the plan
   const better = p.direction === 'lower' ? m.value < p.baseline : m.value > p.baseline;

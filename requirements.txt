@@ -3,6 +3,7 @@ ultralytics>=8.0.0       # YOLOv8 pose estimation
 opencv-python>=4.8.0     # video I/O
 numpy>=1.24.0
 Pillow>=10.0.0
+scipy>=1.10             # club swing-plane fit
 fastapi>=0.104.0         # web server
 uvicorn>=0.24.0
 python-multipart>=0.0.6  # file uploads

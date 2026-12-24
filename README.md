@@ -2,7 +2,7 @@
 
 Golf swing analysis from an ordinary phone video. Film a swing (or a whole range session), and Pure Motion finds each swing, measures posture, rotation, tempo and the classic faults, tracks the ball off the club, scores you against how tour pros measured with the same pipeline, and links what your body did to where the ball went — with drills for the movement that actually moves your ball. Baseball and softball use the same engine with a smaller metric set.
 
-![tests](https://img.shields.io/badge/tests-31%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
+![tests](https://img.shields.io/badge/tests-37%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
 
 <p align="center"><img src="docs/demo.gif" width="340" alt="Coaching video: skeleton, hand path (blue backswing, orange downswing), pauses at address and top with ticks, then the ball tracer and the ball-flight pause with start line and launch"></p>
 <p align="center"><sub>Driver swing filmed down the line on an iPhone at 240 fps: hand path, posture checks, then the ball tracked off the tee with its start line and launch.</sub></p>
@@ -31,6 +31,7 @@ Run the checks with **`run_tests.bat`** (or `python -m pytest -q tests`).
 - **Accounts and progress**: private history, charts per metric over time, per-club filters.
 - **Ball flight** (down-the-line slow motion): the ball is found on the tee and followed for the first 0.2–0.4 s; a perspective fit gives its **start direction** (vs your stock shot, and vs straight down the range from the hitting mat's edges) and **launch angle**. Low launches are flagged as possible thin strikes. Shown as a top-down fan, per-swing numbers and a tracer on the coaching video (solid = tracked, dashed = projected start line).
 - **Practice plan**: one focus at a time, picked from your own data (a measurement outside its target that goes with where your ball starts or launches, otherwise your biggest miss). Baseline → target, one drill, six practice sessions over two weeks, a re-film after each week; every saved session is checked against the plan automatically.
+- **Why it curves** *(experimental, driver)*: the clubhead is followed through impact and a 3D swing-plane circle is fitted to it, giving **club path** and **angle of attack**; the face is estimated from start line and path, so the report says e.g. "path 2° in-to-out, face 13° open to the path: likely slice". Only clean tracks are shown; a big face-to-path number can become a practice plan with clubface drills.
 - **What moves your ball**: across sessions, each body metric is correlated with start line and launch — e.g. "when your early extension is 2% higher, your ball starts 1.8° further right".
 - **Shot results**: start line and launch fill in automatically; contact, shape and carry can be added for what the camera can't see. *Good shots vs the rest* compares tagged good and bad shots.
 
@@ -69,7 +70,7 @@ Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/
 ## Limits (stated honestly)
 
 - One phone camera gives 2D body keypoints, so rotation angles from the face-on view are compressed compared with 3D lab numbers; those metrics carry low weight.
-- Ball flight covers only the first 15–20 m (the ball is lost against the sky after that), so **curve, ball speed and carry are not measured**; start direction and launch are not yet validated against a launch monitor. Needs down-the-line slow motion (≥100 fps). No club tracking yet.
+- Ball flight covers only the first 15–20 m (the ball is lost against the sky after that), so **curve is estimated (from club path and start line), not measured**, and ball speed and carry aren't measured; start direction and launch are not yet validated against a launch monitor. Needs down-the-line slow motion (≥100 fps). Club tracking works on clean driver swings; iron heads are usually lost after impact and left out.
 - Pro distributions come from broadcast footage of tour players; amateur norms would need a labelled amateur dataset.
 - Accounts are for a local or small trusted deployment; hosting publicly would need HTTPS and a proper job queue.
 

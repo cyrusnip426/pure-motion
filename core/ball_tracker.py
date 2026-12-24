@@ -431,7 +431,7 @@ def analyse(path, impacts, factor=1.0, file_fps=30.0, progress=None):
             # for the tracer: image coords (source resolution), times in real seconds after impact
             "path": [[round(t, 4), round(x, 1), round(y, 1)] for t, x, y in v["pts"]],
             "model": {k_: round(fit[k_], 4) for k_ in ("x0", "y0", "b", "d", "c")},
-            "vp": [round(vx, 1), round(vy, 1)], "size": [W, H],
+            "vp": [round(vx, 1), round(vy, 1)], "size": [W, H], "ball_px": int(v["size"]),
             "t_impact": round(v["t_impact"], 4),
         }
     found = [o for o in out.values() if o.get("found")]

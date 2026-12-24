@@ -71,8 +71,8 @@ def _drills():
         return []
 
 
-def _drills_for(base_key, direction, club):
-    want = "high" if direction == "lower" else "low"     # a drill that fixes "too high" brings the number down
+def _drills_for(base_key, direction, club, when=None):
+    want = when or ("high" if direction == "lower" else "low")     # a drill that fixes "too high" brings the number down
     kind = "putter" if club == "putter" else "full"
     out = []
     for d in _drills():
@@ -89,6 +89,22 @@ def _sessions(con, uid, club):
     rows = con.execute("SELECT id, created_at, report FROM analyses WHERE user_id = ? AND club IS ? "
                        "ORDER BY created_at DESC", (uid, club)).fetchall()
     return [(r["id"], r["created_at"], json.loads(r["report"])) for r in rows]
+
+
+def _club_summary(rep):
+    for v in rep.get("videos") or []:
+        c = (v.get("ball_flight") or {}).get("club")
+        if c:
+            return c, (v.get("ball_flight") or {}).get("right_handed", True)
+    return None, True
+
+
+def _metric(rep, key):
+    """A report's value for a plan metric: a normal metric, or face-to-path from the club tracker."""
+    if key == "face_to_path":
+        c, _ = _club_summary(rep)
+        return None if not c else {"key": key, "value": c["face_to_path"], "spread": None}
+    return next((x for x in rep.get("metrics", []) if x["key"] == key), None)
 
 
 def _direction(m):
@@ -137,6 +153,21 @@ def _candidates(con, uid, club, limit=3):
             "reason": f"Over your last {l['n']} tracked swings, when your {m['label'].split(' (')[0].lower()} is "
                       f"{l['metric_sd']:g}{_u(m.get('unit'))} higher, {what}. It's also outside the target range."}
 
+    # 1b. the clubface: a clear face-to-path problem seen on 2+ clean clubhead tracks
+    c, rh = _club_summary(latest)
+    if c and c.get("swings", 0) >= 2 and abs(c["face_to_path"]) >= 4:
+        ftp = c["face_to_path"]
+        open_face = (ftp > 0) == bool(rh)
+        drills = _drills_for("face_to_path", None, club, when="high" if open_face else "low")
+        if drills:
+            cands["face_to_path"] = {
+                "metric": "face_to_path", "label": "Face to path", "unit": "°", "view": "down_the_line",
+                "direction": "lower" if ftp > 0 else "higher", "current": ftp, "target": 2.0 if ftp > 0 else -2.0,
+                "drills": drills, "source": "club", "rank": 10.5 + min(abs(ftp), 15) / 30,
+                "reason": f"On {c['swings']} clean swings your clubface was about {abs(ftp):.0f}° {c.get('face_word', 'off the path')} "
+                          f"(club path {abs(c['path_deg']):.1f}° {c.get('path_word', '')}). That's what makes a {c['curve']}: "
+                          f"the face, more than the path, is the fix. Experimental: estimated from start line and club path."}
+
     # 2. the latest session's biggest goal-weighted misses
     w = lambda m: PRIORITY_WEIGHTS.get(m.get("priority", "medium"), 1.0)
     for m in sorted(latest.get("metrics", []), key=lambda m: -w(m) * (100 - (m.get("score") or 100))):
@@ -172,7 +203,7 @@ def _baseline(sess, key, before=None):
     for _, t, rep in sess:
         if before is not None and t > before:
             continue
-        m = next((x for x in rep.get("metrics", []) if x["key"] == key), None)
+        m = _metric(rep, key)
         if m and m.get("value") is not None:
             vals.append(m["value"])
         if len(vals) == 2:
@@ -192,7 +223,7 @@ def _plan_out(con, p, uid):
     for aid, t, rep in reversed(sess):
         if t < p["created_at"]:
             continue
-        m = next((x for x in rep.get("metrics", []) if x["key"] == p["metric"]), None)
+        m = _metric(rep, p["metric"])
         if not m:
             continue
         bf = next((v.get("ball_flight") for v in rep.get("videos") or [] if v.get("ball_flight")), None) or {}

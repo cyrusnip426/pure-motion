@@ -419,6 +419,11 @@ def annotate_golf(input_path, output_path, frames, swings, metrics_out, view):
                     y += _pill(frz, x, y, txt, fs, TRACER) + int(6 * fs)
                 y += _pill(frz, x, y, f"Launch {b['launch_deg']:.0f} deg" + ("  (low - possible thin)" if b.get("low_launch") else ""),
                            fs, WARN if b.get("low_launch") else TRACER) + int(6 * fs)
+                c = b.get("club") or {}
+                if c.get("found"):
+                    y += _pill(frz, x, y, f"Club path {abs(c['path_deg']):.1f} deg {c['path_word']}  /  attack {c['attack_deg']:+.0f} deg", fs, REF_C) + int(6 * fs)
+                    y += _pill(frz, x, y, f"Face {abs(c['face_to_path']):.0f} deg {c['face_word']}: likely {c['curve']} (estimate)", fs,
+                               WARN if c["curve"] in ("slice", "hook") else TRACER) + int(6 * fs)
                 if b.get("start_range_deg") is not None:
                     sr = b["start_range_deg"]
                     y += _pill(frz, x, y, f"{abs(sr):.0f} deg {'right' if sr > 0 else 'left'} of straight down the range", fs, REF_C) + int(6 * fs)

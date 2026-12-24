@@ -9,6 +9,7 @@ import sys
 import shutil
 import importlib
 import traceback
+import numpy as np
 import json
 from pathlib import Path
 from typing import Optional
@@ -417,6 +418,26 @@ def _analyze_one(job_id, path, tag, sport, club_type, goal, view, p0, p1, label,
                 extras["ball_flight"] = _safe_json(bf)
         except Exception:
             traceback.print_exc()          # ball tracking is a bonus: never fail the analysis
+        # club path / attack / face (experimental) on swings whose ball was tracked
+        try:
+            if ball_by_n and (extras.get("ball_flight") or {}).get("reference_point"):
+                from core import club_tracker
+                prog(0.80, f"{label}Tracking the clubhead…")
+                bx0 = next((b["path"][0][1] for b in ball_by_n.values() if b.get("found")), None)
+                hips = [((f.keypoints[11, 0] + f.keypoints[12, 0]) / 2) for f in frames[:: max(1, len(frames) // 50)]
+                        if f.keypoints is not None and min(f.keypoints[11, 2], f.keypoints[12, 2]) > .3]
+                right_handed = True if (bx0 is None or not hips) else float(np.median(hips)) < bx0
+                clubs = {}
+                for n, b in ball_by_n.items():
+                    if b.get("found"):
+                        clubs[n] = club_tracker.analyse_swing(path, b, extras["ball_flight"]["reference_point"],
+                                                              club_type, float(time.get("factor") or 1), right_handed)
+                        b["club"] = clubs[n]
+                cs = club_tracker.summary(list(clubs.values()), right_handed)
+                extras["ball_flight"]["club"] = _safe_json(cs) if cs else None
+                extras["ball_flight"]["right_handed"] = bool(right_handed)
+        except Exception:
+            traceback.print_exc()
         for sw in swings:
             if sw["n"] in ball_by_n:
                 sw["ball"] = _safe_json(ball_by_n[sw["n"]])

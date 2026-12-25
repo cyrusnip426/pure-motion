@@ -8,7 +8,10 @@ Golf swing analysis from an ordinary phone video. Film a swing (or a whole range
 
 <p align="center"><img src="docs/demo.gif" width="340" alt="Coaching video: skeleton, hand path (blue backswing, orange downswing), pauses at address and top with ticks, then the ball tracer and the ball-flight pause with start line and launch"></p>
 <p align="center"><sub>Driver swing filmed down the line on an iPhone at 240 fps: hand path, posture checks, then the ball tracked off the tee with its start line and launch.</sub></p>
-<p align="center"><b><a href="docs/pure_motion_demo.mp4">▶ Watch the 90-second walkthrough</a></b> (sport → club → goal → upload → score → coaching videos → ball flight → why it curves → drills → practice plan)</p>
+
+https://github.com/user-attachments/assets/807a4f7e-9430-4f21-8c4e-636ce487e81c
+
+
 
 ## Quick start (Windows)
 

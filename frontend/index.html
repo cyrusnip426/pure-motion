@@ -302,7 +302,7 @@ svg.angle .cam { fill: var(--tracer); stroke: var(--tracer); stroke-width: 2; } 
 .view-btn.selected svg .cam { fill: var(--tracer); stroke: var(--tracer); }
 .view-btn.selected svg .cone { fill: var(--tracer); opacity: .2; }
 .checklist { list-style: none; counter-reset: c; }
-.checklist li { counter-increment: c; display: grid; grid-template-columns: 34px 1fr; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.checklist li { counter-increment: c; display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
 .checklist li::before { content: counter(c, decimal-leading-zero); font-family: var(--f-mono); font-size: 11px; color: var(--tracer); padding-top: 3px; }
 .go-row { margin-top: 36px; display: flex; justify-content: flex-end; }
 .btn-go {
@@ -969,7 +969,7 @@ svg.angle .cam { fill: var(--tracer); stroke: var(--tracer); stroke-width: 2; } 
             <li>Tripod or something steady — no panning</li>
             <li>Bright light; outdoors works best</li>
             <li>Slow-motion (120–240 fps) if your phone has it</li>
-            <li><b>Ball flight</b> (down-the-line, slow motion): stand behind the ball, point the camera at your target, keep the ball and some sky in frame</li>
+            <li><span><b>Ball flight</b> (down-the-line, slow motion): stand behind the ball, point the camera at your target, keep the ball and some sky in frame</span></li>
           </ol>
         </div>
       </div>

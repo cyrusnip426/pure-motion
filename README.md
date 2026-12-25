@@ -1,11 +1,14 @@
 # Pure Motion
 
-Golf swing analysis from an ordinary phone video. Film a swing (or a whole range session), and Pure Motion finds each swing, measures posture, rotation, tempo and the classic faults, tracks the ball off the club, scores you against how tour pros measured with the same pipeline, and links what your body did to where the ball went — with drills for the movement that actually moves your ball. Baseball and softball use the same engine with a smaller metric set.
+Golf swing analysis from an ordinary phone video. Film a swing (or a whole range session), and Pure Motion finds each swing, measures posture, rotation, tempo and the classic faults, tracks the ball off the club, scores you against how tour pros measured with the same pipeline, and links what your body did to where the ball went — with drills for the movement that actually moves your ball.
+
+**Status:** golf is the focus and is feature-complete as a personal project. Baseball and softball are early prototypes on the same engine (fewer metrics, no ball or bat tracking, not calibrated).
 
 ![tests](https://img.shields.io/badge/tests-37%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
 
 <p align="center"><img src="docs/demo.gif" width="340" alt="Coaching video: skeleton, hand path (blue backswing, orange downswing), pauses at address and top with ticks, then the ball tracer and the ball-flight pause with start line and launch"></p>
 <p align="center"><sub>Driver swing filmed down the line on an iPhone at 240 fps: hand path, posture checks, then the ball tracked off the tee with its start line and launch.</sub></p>
+<p align="center"><b><a href="docs/pure_motion_demo.mp4">▶ Watch the 90-second walkthrough</a></b> (sport → club → goal → upload → score → coaching videos → ball flight → why it curves → drills → practice plan)</p>
 
 ## Quick start (Windows)
 
@@ -19,6 +22,20 @@ The pose model (`yolov8n-pose.pt`, 6 MB) downloads automatically on the first an
 
 Run the checks with **`run_tests.bat`** (or `python -m pytest -q tests`).
 
+## Speed (use your NVIDIA GPU)
+
+Body tracking runs on an NVIDIA graphics card automatically when PyTorch has CUDA support; the server window says which device it uses at startup (`body tracking runs on NVIDIA …` or `CPU`). The normal `pip install` gives the CPU-only PyTorch on Windows, so swap it once:
+
+```
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+python -m pip uninstall -y torch torchvision
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+```
+
+`cu130` (CUDA 13) supports every recent NVIDIA card including the RTX 50 series; it needs an up-to-date NVIDIA driver. If the server says the GPU was "found but not usable", the PyTorch build doesn't support the card: reinstall with the CUDA version the warning suggests.
+
+Measure it: `python scripts/benchmark_pose.py path/to/clip.MOV` (add `--cpu` to compare). Other speed-ups that apply to every computer: each swing window is read by jumping straight to it (instead of decoding the file from the start), video is decoded on the graphics hardware where Windows allows it, decoding runs in a background thread, and frames go to the GPU in batches of 16. Set `PURE_MOTION_DEVICE=cpu` or `PURE_MOTION_HWDEC=0` to turn the GPU or hardware decoding off.
+
 ## What it does
 
 - **Finds every swing** in a long clip, cuts out the walking around, and analyses only the swings (about 35–40 % faster than reading every frame).
@@ -27,7 +44,7 @@ Run the checks with **`run_tests.bat`** (or `python -m pytest -q tests`).
 - **Pro-percentile scoring**: each value is placed in the distribution of tour pros (e.g. "more than 86 % of tour pros"); fault metrics only lose points on the bad side; the overall score punishes one big miss more than several small ones.
 - **Coaching video**: your swing slowed down, freezing at address, top and impact with ✓/✗ callouts, the hand path (backswing vs downswing), start-hip line and head circle.
 - **Consistency**: how much each metric varies swing to swing, compared with how much tour pros vary.
-- **Drill library**: 13 drills with animated 3D demonstrations, linked from each fault.
+- **Drill library**: 16 drills with animated 3D demonstrations (body, path, clubface, tempo, putting), linked from each fault.
 - **Accounts and progress**: private history, charts per metric over time, per-club filters.
 - **Ball flight** (down-the-line slow motion): the ball is found on the tee and followed for the first 0.2–0.4 s; a perspective fit gives its **start direction** (vs your stock shot, and vs straight down the range from the hitting mat's edges) and **launch angle**. Low launches are flagged as possible thin strikes. Shown as a top-down fan, per-swing numbers and a tracer on the coaching video (solid = tracked, dashed = projected start line).
 - **Practice plan**: one focus at a time, picked from your own data (a measurement outside its target that goes with where your ball starts or launches, otherwise your biggest miss). Baseline → target, one drill, six practice sessions over two weeks, a re-film after each week; every saved session is checked against the plan automatically.
@@ -43,11 +60,14 @@ video ─▶ quick scan (12 fps, small model) ─▶ swing windows ─▶ YOLOv8
       ─▶ swing segmentation ─▶ phase detection (address · top · impact · finish)
       ─▶ metrics per swing ─▶ medians + spread ─▶ pro-percentile scores ─▶ report + overlay video
       ─▶ (down the line) ball on the tee ─▶ moving-blob track ─▶ vanishing-point fit ─▶ start line + launch
+      ─▶ (down the line) clubhead through impact ─▶ 3D swing-plane circle fit ─▶ path + attack ─▶ face-to-path ─▶ likely curve
 ```
 
 Ball flight (`core/ball_tracker.py`): impact from the pose (refined by the strike sound), the ball found as a small bright spot that stays still in the downswing and is gone after impact, then followed with three-frame differencing. A straight 3D line projects as x(t) = (x0 + b·t)/(1 + c·t); fitting that gives the ball's vanishing point, i.e. its launch direction. The hitting mat's two side edges meet at "straight down the range" on the horizon, which sets both references.
 
-Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/multiswing.py`, `core/timebase.py`, `core/scoring.py`, `sports/golf/metrics.py`, `core/coach_overlay.py`, `api/main.py` (FastAPI), `api/accounts.py` (SQLite accounts, history, tags, insights), `frontend/index.html` (single-page app).
+Club path (`core/club_tracker.py`, experimental): the clubhead is the biggest blob that differs from a pre-downswing background and is moving in the current frame, followed through impact with a speed gate. Around contact it moves on a circle in the tilted swing plane, so a 3D circle is fitted to its image positions (camera pitch from the horizon, metric scale from the ball's 42.7 mm). The circle's tangent at contact gives path and angle of attack; the face comes from the ball's start line (start ≈ 0.85·face + 0.15·path for a driver), and face-to-path gives the curve.
+
+Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/multiswing.py`, `core/timebase.py`, `core/scoring.py`, `sports/golf/metrics.py`, `core/coach_overlay.py`, `core/ball_tracker.py`, `core/club_tracker.py`, `api/main.py` (FastAPI), `api/accounts.py` (SQLite accounts, history, tags, insights), `api/plans.py` (practice plans), `frontend/index.html` (single-page app).
 
 ## Validation
 
@@ -63,6 +83,8 @@ Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/
 | Top of backswing | ~85 ms |
 | Address | ~240 ms (address is a gradual event) |
 
+**Club path:** on synthetic swings the swing-plane fit recovers path and attack within 0.5°. On the player's real driver swings (2 of 3 clean tracks) it gave path +1.6° to +2.6° in-to-out, attack +4° to +5°, and the face 12–14° open to the path, consistent with the slice the player actually hits. Not yet checked against a launch monitor; irons are left out.
+
 `tests/test_golfdb_regression.py` re-checks these numbers automatically whenever the GolfDB data is on the machine, and fails if a change makes phase detection worse.
 
 **Other automated tests** (`tests/`): ball flight on synthetic clips with known start line and launch (within 1.5° / 2°), mat-edge range direction; scoring curves and anchors; phases, camera-view detection and early extension on synthetic swings; slow-motion detection and the iPhone 240 fps case; multi-swing detection; sign-up / login, password hashing, private history, shot tags and insights.
@@ -74,15 +96,25 @@ Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/
 - Pro distributions come from broadcast footage of tour players; amateur norms would need a labelled amateur dataset.
 - Accounts are for a local or small trusted deployment; hosting publicly would need HTTPS and a proper job queue.
 
+## Roadmap
+
+- **Validate against real measurements:** film a range session alongside a launch monitor (or the sensor pod below) and report how closely start line, launch and club path agree.
+- **Sensor pod** (`hardware/pod_v0.1`): a 3D-printed clip-on motion-sensor housing for a golf club or bat, to measure club speed, tempo and rotation directly and fuse them with the video.
+- **Iron club path:** find the shaft from the wrist keypoints so the head can be followed after impact.
+- **Putting** on real footage.
+
 ## Project layout
 
 ```
 api/        FastAPI app, accounts, history, tags, insights, practice plans
-core/       pose extraction, pipeline, phases, timing, scoring, overlays
+core/       pose extraction, pipeline, phases, timing, scoring, overlays, ball + club tracking
 sports/     golf / baseball / softball metric definitions
 data/       pro reference ranges (+ AUDIT.md), drills, demo reports
 frontend/   single-page web app, 3D drill figures (three.js)
-scripts/    analyze.py (command line), calibrate.py (GolfDB / own clips)
+scripts/    analyze.py (command line), calibrate.py (GolfDB / own clips), benchmark_pose.py
+research/   clubhead-tracking prototype and findings
+hardware/   sensor pod v0.1 (OpenSCAD source + printable STLs)
+docs/       demo GIF and video
 tests/      pytest suite
 ```
 

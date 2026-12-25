@@ -118,6 +118,12 @@ app = FastAPI(
 from api.accounts import router as accounts_router, init_db, current_user, save_analysis, owner_of
 init_db()
 app.include_router(accounts_router)
+try:
+    from core.pose_extractor import compute_device
+    print(f"Pure Motion: body tracking runs on {compute_device()[2]}"
+          + ("" if compute_device()[0] != "cpu" else " (no CUDA GPU found: see README > Speed)"))
+except Exception:          # noqa: BLE001
+    pass
 from api.plans import router as plans_router, init_plans
 init_plans()
 app.include_router(plans_router)

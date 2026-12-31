@@ -56,7 +56,7 @@ def _wrist_y(f):
     return float((k[KP["left_wrist"], 1] + k[KP["right_wrist"], 1]) / 2)
 
 
-def find_swings(frames, analyzer, club=None):
+def find_swings(frames, analyzer, club=None, strikes_ms=None):
     """Return [{"start", "end", "phases"}] with phase frame numbers in the full clip.
     An empty or one-item list means 'treat the clip as a single swing'."""
     n = len(frames)
@@ -67,7 +67,14 @@ def find_swings(frames, analyzer, club=None):
         return []
     putt = club == "putter"
     sec = lambda s: max(1, int(round(s * fps)))
-    v = wrist_velocity(frames) * fps / torso                       # torso lengths per second
+    if putt:
+        return _find_putts(frames, analyzer, sec, strikes_ms)
+    if putt:
+        # only hand movement made while set up over the ball (not bending to place a ball)
+        from sports.golf.metrics import putt_stroke_speed
+        v = putt_stroke_speed(frames) * fps / torso
+    else:
+        v = wrist_velocity(frames) * fps / torso                   # torso lengths per second
     k = max(1, sec(0.05))
     v = np.convolve(v, np.ones(2 * k + 1) / (2 * k + 1), mode="same")
     vmax = float(v.max())
@@ -107,6 +114,31 @@ def find_swings(frames, analyzer, club=None):
             if ya is None or yt is None or (ya - yt) < .5 * torso:   # hands must rise (image y grows downward)
                 continue
         swings.append({"start": lo, "end": hi, "phases": {k2: lo + v2 for k2, v2 in ph.items()}})
+    return swings
+
+
+def _find_putts(frames, analyzer, sec, strikes_ms=None):
+    """Putts: a putting stroke is too small to stand out by hand speed (bending down to put a
+    ball down is far faster), so look inside each stretch where the golfer is set up over the
+    ball for a clean back-and-through stroke. strikes_ms (sounds from the audio track) only
+    break ties: a stroke with a click at its impact beats a practice stroke without one. A
+    click alone is not trusted, since indoors the ball hitting a wall clicks too."""
+    from sports.golf.metrics import putt_setups
+    swings = []
+    for lo, hi in putt_setups(frames):
+        sub = frames[lo:hi + 1]
+        try:
+            ph = {q.name: q.frame_idx for q in analyzer._putt_phases(sub, strikes_ms)}
+        except Exception:      # noqa: BLE001 — a stretch we can't read just isn't a putt
+            continue
+        a, t, i, f = ph.get("address"), ph.get("top_of_backswing"), ph.get("impact"), ph.get("finish")
+        if None in (a, t, i, f) or not (a < t < i <= f):
+            continue
+        fwd = (sub[i].timestamp_ms - sub[t].timestamp_ms) / 1000
+        back = (sub[t].timestamp_ms - sub[a].timestamp_ms) / 1000
+        if not (.1 <= fwd <= .9 and .15 <= back <= 2.0):
+            continue
+        swings.append({"start": lo, "end": hi + 1, "phases": {k: lo + v for k, v in ph.items()}})
     return swings
 
 
@@ -162,12 +194,12 @@ def segments(frames, max_gap_frames=8):
     return out
 
 
-def find_swings_segmented(frames, analyzer, club=None):
+def find_swings_segmented(frames, analyzer, club=None, strikes_ms=None):
     """find_swings run separately on each run of consecutive frames, so hand
     'movement' across a gap between windows never looks like a swing."""
     found = []
     for a, b in segments(frames):
-        for s in find_swings(frames[a:b], analyzer, club):
+        for s in find_swings(frames[a:b], analyzer, club, strikes_ms):
             found.append({"start": s["start"] + a, "end": s["end"] + a,
                           "phases": {k: v + a for k, v in s["phases"].items()}})
     return found
@@ -187,7 +219,11 @@ def analyse_swings(frames, analyzer, swings, goal=None, club=None, view=None, sp
     results = []
     for k, s in enumerate(swings):
         sub = frames[s["start"]:s["end"]]
-        r = analyzer.analyze(sub, goal=goal, club=club, view=view)
+        known = None
+        if club == "putter" and s.get("phases"):
+            # putts: keep the stroke the finder chose (it may have used the strike sound)
+            known = [Phase(k, v - s["start"], 0.7) for k, v in s["phases"].items()]
+        r = analyzer.analyze(sub, goal=goal, club=club, view=view, phases=known)
         for ph in r.phases:
             ph.frame_idx += s["start"]
         results.append(r)
@@ -221,6 +257,9 @@ def analyse_swings(frames, analyzer, swings, goal=None, club=None, view=None, sp
         m = copy.copy(src)
         vals = by_key[k]
         m.value = round(med[k], 2)
+        uncs = [float(x.uncertainty) for r in results for x in r.metrics
+                if x.key == k and getattr(x, "uncertainty", None) is not None]
+        m.uncertainty = round(float(np.median(uncs)), 2) if uncs else None
         m.swing_values = [round(x, 2) for x in vals]
         m.spread = round(float(np.std(vals, ddof=1)), 2) if len(vals) > 1 else None
         if len(vals) > 1:
@@ -267,6 +306,13 @@ def analyse_swings(frames, analyzer, swings, goal=None, club=None, view=None, sp
     combined.extras = dict(rep.extras or {})
     combined.extras["consistency"] = consistency
     combined.extras["swings"] = per_swing
+    if club != "putter":
+        from core.consistency import variation_by_phase
+        try:
+            combined.extras["variation_by_phase"] = variation_by_phase(
+                frames, [{"phases": {p.name: int(p.frame_idx) for p in r.phases}} for r in results])
+        except Exception:      # noqa: BLE001 — an extra view of the data, never worth failing for
+            combined.extras["variation_by_phase"] = None
     notes = list(combined.extras.get("view_notes") or [])
     if len(results) > 1:
         notes.insert(0, f"Found {len(results)} swings in this video. Each number is your typical (median) value; "

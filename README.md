@@ -4,7 +4,7 @@ Golf swing analysis from an ordinary phone video. Film a swing (or a whole range
 
 **Status:** golf is the focus and is feature-complete as a personal project. Baseball and softball are early prototypes on the same engine (fewer metrics, no ball or bat tracking, not calibrated).
 
-![tests](https://img.shields.io/badge/tests-37%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
+![tests](https://img.shields.io/badge/tests-45%20passing-2e7d32) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)
 
 <p align="center"><img src="docs/demo.gif" width="340" alt="Coaching video: skeleton, hand path (blue backswing, orange downswing), pauses at address and top with ticks, then the ball tracer and the ball-flight pause with start line and launch"></p>
 <p align="center"><sub>Driver swing filmed down the line on an iPhone at 240 fps: hand path, posture checks, then the ball tracked off the tee with its start line and launch.</sub></p>
@@ -46,7 +46,8 @@ Measure it: `python scripts/benchmark_pose.py path/to/clip.MOV` (add `--cpu` to 
 - **12 golf metrics** by camera view: spine tilt, knee flex, posture held through impact, posture stability, early extension, hand path in transition, head movement, tempo, shoulder and hip turn, X-factor and its stretch.
 - **Pro-percentile scoring**: each value is placed in the distribution of tour pros (e.g. "more than 86 % of tour pros"); fault metrics only lose points on the bad side; the overall score punishes one big miss more than several small ones.
 - **Coaching video**: your swing slowed down, freezing at address, top and impact with ✓/✗ callouts, the hand path (backswing vs downswing), start-hip line and head circle.
-- **Consistency**: how much each metric varies swing to swing, compared with how much tour pros vary.
+- **Consistency, and which variation matters**: how much each metric varies swing to swing compared with tour pros; within a range session, which of those variations go with where your ball starts or launches (Pearson r, "strong" only at |r| ≥ 0.6 and p < 0.05), giving a fix-first / varies / steady list; and where in the swing the variation lives (spread at address, top and impact).
+- **Error bars and evidence on every number**: each metric shows ± how far it moves if a swing position is detected a typical error early or late (errors measured against GolfDB's hand labels), whether its target is calibrated on tour pros, cited from a study, or provisional, and the papers behind it with a trust rating (from `data/pro_refs/AUDIT.md`).
 - **Drill library**: 16 drills with animated 3D demonstrations (body, path, clubface, tempo, putting), linked from each fault.
 - **Accounts and progress**: private history, charts per metric over time, per-club filters.
 - **Ball flight** (down-the-line slow motion): the ball is found on the tee and followed for the first 0.2–0.4 s; a perspective fit gives its **start direction** (vs your stock shot, and vs straight down the range from the hitting mat's edges) and **launch angle**. Low launches are flagged as possible thin strikes. Shown as a top-down fan, per-swing numbers and a tracer on the coaching video (solid = tracked, dashed = projected start line).
@@ -104,7 +105,7 @@ Key files: `core/pipeline.py` (the whole flow), `core/phase_detector.py`, `core/
 - **Validate against real measurements:** film a range session alongside a launch monitor (or the sensor pod below) and report how closely start line, launch and club path agree.
 - **Sensor pod** (`hardware/pod_v0.1`): a 3D-printed clip-on motion-sensor housing for a golf club or bat, to measure club speed, tempo and rotation directly and fuse them with the video.
 - **Iron club path:** find the shaft from the wrist keypoints so the head can be followed after impact.
-- **Putting** on real footage.
+- **Putting**: strokes are now found on real practice footage (all 5 putts in a test clip; impact within ~0.2 s on 3 of 5), but the numbers need slow-motion clips, and putt impact should come from the ball leaving the mat.
 
 ## Project layout
 

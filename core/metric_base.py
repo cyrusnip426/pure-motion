@@ -33,6 +33,8 @@ class Metric:
     priority: str = "medium"   # how much this metric matters for the chosen goal:
                                # critical | high | medium | low
     view: str = ""             # camera view this metric needs ("face_on", "down_the_line", "" = any)
+    uncertainty: float = None  # ± how far the value moves when a swing position is detected a typical
+                               # error early or late (timing sensitivity); None = not estimated
 
 
 @dataclass
@@ -80,7 +82,7 @@ class SportAnalyzer(ABC):
         ...
 
     def analyze(self, keypoints_sequence: list, goal: str = None,
-                club: str = None, view: str = None) -> AnalysisResult:
+                club: str = None, view: str = None, phases: list = None) -> AnalysisResult:
         """Full pipeline: phases → metrics → result. Called by the core.
 
         Context (goal, club, camera view) is first resolved by prepare_context(),
@@ -88,12 +90,18 @@ class SportAnalyzer(ABC):
         sport module can opt in to any of them.
         """
         raw_ctx = {"goal": goal, "club": club, "view": view}
-        dp_params = inspect.signature(self.detect_phases).parameters
-        phases = self.detect_phases(keypoints_sequence, **{k: v for k, v in raw_ctx.items() if k in dp_params})
+        if phases is None:      # callers that already found the phases (multi-swing clips) pass them in
+            dp_params = inspect.signature(self.detect_phases).parameters
+            phases = self.detect_phases(keypoints_sequence, **{k: v for k, v in raw_ctx.items() if k in dp_params})
         ctx = self.prepare_context(keypoints_sequence, phases, raw_ctx)
         accepted = inspect.signature(self.compute_metrics).parameters
         kwargs = {k: v for k, v in ctx.items() if k in accepted}
         metrics = self.compute_metrics(keypoints_sequence, phases, **kwargs)
+        if hasattr(self, "timing_uncertainty"):
+            try:
+                self.timing_uncertainty(keypoints_sequence, phases, metrics, kwargs)
+            except Exception:      # noqa: BLE001 — error bars are a bonus, never fail the analysis
+                pass
         summary = self._build_summary(metrics)
         return AnalysisResult(
             sport=self.sport_name,

@@ -347,8 +347,9 @@ def _pro_pct(val, m, lo, hi, avg):
     return int(round(percentile(val, d)))
 
 
-def _metrics_out(result) -> list:
+def _metrics_out(result, club=None, sport="golf") -> list:
     """Serialise an AnalysisResult's metrics (casting numpy types to Python)."""
+    from core.evidence import evidence_for
     out = []
     for m in result.metrics:
         val      = float(_to_py(m.value))
@@ -375,7 +376,10 @@ def _metrics_out(result) -> list:
             "view":             str(getattr(m, "view", "") or ""),
             "explanation":      str(m.explanation) if m.explanation else "",
             "fix":              str(m.fix) if m.fix else "",
+            "uncertainty":      (float(_to_py(m.uncertainty)) if getattr(m, "uncertainty", None) is not None else None),
         })
+        if sport == "golf":
+            out[-1]["evidence"] = evidence_for(str(m.key), club, bool(getattr(m, "provisional", False)))
         if getattr(m, "swing_values", None):
             out[-1]["swing_values"] = [float(_to_py(x)) for x in m.swing_values]
             out[-1]["spread"] = float(_to_py(m.spread)) if m.spread is not None else None
@@ -397,7 +401,7 @@ def _analyze_one(job_id, path, tag, sport, club_type, goal, view, p0, p1, label,
     if not run["ok"]:
         return {"ok": False, "view": view, "quality": quality, "reasons": quality["reasons"]}
     frames, result, detected = run["frames"], run["result"], run["detected"]
-    metrics = _metrics_out(result)
+    metrics = _metrics_out(result, club_type, sport)
     extras = _safe_json(dict(getattr(result, "extras", {}) or {}))
 
     video_url, times = None, None
@@ -449,6 +453,13 @@ def _analyze_one(job_id, path, tag, sport, club_type, goal, view, p0, p1, label,
                 sw["ball"] = _safe_json(ball_by_n[sw["n"]])
         if not swings and 1 in ball_by_n:
             extras["ball_single"] = _safe_json(ball_by_n[1])
+        # which body metrics go with where the ball starts / launches, swing to swing
+        try:
+            from core.consistency import ball_links
+            bl = ball_links(swings, {m["key"]: m["label"] for m in metrics}, {m["key"]: m["unit"] for m in metrics})
+            extras["ball_links"] = _safe_json(bl) if bl else None
+        except Exception:
+            traceback.print_exc()
 
     prog(0.8, f"{label}Drawing the annotated video…")
     try:
@@ -575,8 +586,17 @@ def _merge(runs: list, failed: list) -> dict:
         scores = [c["score"] for _, c in cons if c.get("score") is not None]
         consistency = {"score": int(round(sum(scores) / len(scores))) if scores else None,
                        "swings": [c["swings"] for _, c in cons], "metrics": rows, "note": cons[0][1]["note"]}
+    # which variation matters: spread vs pros crossed with what goes with the ball
+    links = next((r["extras"]["ball_links"] for r in runs if r["extras"].get("ball_links")), None)
+    if consistency:
+        from core.consistency import fix_first
+        consistency["fix_first"] = fix_first(consistency["metrics"], links["links"] if links else None)
+    vbp = [dict(r["extras"]["variation_by_phase"], view=r["view"], view_label=VIEW_WORDS.get(r["view"], ""))
+           for r in runs if r["extras"].get("variation_by_phase")]
     extras.pop("swings", None)
     extras.pop("ball_single", None)
+    extras["ball_links"] = links
+    extras["variation_by_phase"] = vbp or None
     extras["ball_flight"] = next((r["extras"]["ball_flight"] for r in runs if r["extras"].get("ball_flight")), None)
     extras.update({
         "consistency": consistency,

@@ -635,6 +635,36 @@ svg.angle .cam { fill: var(--tracer); stroke: var(--tracer); stroke-width: 2; } 
 .link-row svg .ax { stroke: var(--rule); stroke-width: 1; }
 .link-row .ef { text-align: right; font-family: var(--f-display); font-weight: 900; font-size: 22px; }
 .link-row .ef small { display: block; font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; color: var(--ink-3); }
+/* evidence badges, error bars, which-variation-matters */
+.flag.ev-calibrated { border-color: var(--turf); color: var(--turf); }
+.flag.ev-cited { border-color: var(--ink-2); color: var(--ink-2); }
+.flag.ev-provisional, .flag.ev-not_measured { border-style: dashed; border-color: var(--ochre); color: var(--ochre); }
+.m-val .pm { display: block; margin-top: 4px; font-family: var(--f-mono); font-size: 10.5px; font-weight: 400; color: var(--ink-3); cursor: help; }
+.insight-body .ev { grid-column: 1 / -1; }
+.ev-list { list-style: none; padding: 0; margin: 4px 0 0; }
+.ev-list li { font-size: 13.5px; color: var(--ink-2); padding: 6px 0; border-top: 1px solid var(--rule-2); }
+.ev-list li small { display: block; font-family: var(--f-mono); font-size: 10px; color: var(--ink-3); margin-top: 2px; }
+.cons-sub { margin-top: 26px; }
+.cons-sub > h5 { font-family: var(--f-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.ff-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.ff-tag { justify-self: start; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 7px; border-radius: 2px; border: 1.2px solid; white-space: nowrap; }
+.ff-tag.fix_first { background: var(--tracer); border-color: var(--tracer); color: var(--paper); }
+.ff-tag.varies_no_link { border-color: var(--ochre); color: var(--ochre); }
+.ff-tag.steady { border-color: var(--turf); color: var(--turf); }
+.ff-row p { margin: 0; font-size: 14px; min-width: 0; }
+.ff-row p small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.vbp { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin-top: 10px; }
+.vbp-card { border-top: 1.5px solid var(--ink); padding-top: 8px; min-width: 0; }
+.vbp-card b { font-size: 14px; }
+.vbp-card b small { display: block; margin-top: 2px; font-family: var(--f-mono); font-size: 9.5px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+.vbp-card.conv b small { color: var(--turf); }
+.vbp-card.div b small { color: var(--ochre); }
+.vbp-card svg { width: 100%; height: 76px; display: block; margin-top: 4px; }
+.vbp-card svg polyline { fill: none; stroke: var(--ink-2); stroke-width: 1.6; }
+.vbp-card svg circle { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+.vbp-card svg text { font-family: var(--f-mono); font-size: 9px; fill: var(--ink-3); }
+.vbp-card svg text.v { fill: var(--ink); font-size: 10px; }
+@media (max-width: 560px) { .ff-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 @media (max-width: 720px) {
   .bf-wrap { grid-template-columns: 1fr; }
   .link-row { grid-template-columns: minmax(0, 1fr) 56px; } .link-row svg { grid-column: 1 / -1; grid-row: 2; width: 100%; }
@@ -1448,7 +1478,7 @@ function renderResults(data) {
 
     <div id="plan-check"></div>
 
-    ${renderConsistency(data.consistency)}
+    ${renderConsistency(data.consistency, data)}
 
     ${videos.length ? `
     <div class="section rise" style="--d:5">
@@ -1567,16 +1597,17 @@ function renderMetricCard(m) {
       <div class="row-main">
         <div class="m-left">
           <div class="m-name">${esc(m.label)}</div>
-          <div class="m-flags">${key ? '<span class="flag key">Key for your goal</span>' : ''}${m.provisional ? '<span class="flag prov" title="Provisional target — not yet backed by a cited study or our own reference swings.">Provisional target</span>' : ''}</div>
+          <div class="m-flags">${key ? '<span class="flag key">Key for your goal</span>' : ''}${m.evidence ? `<span class="flag ev-${esc(m.evidence.level)}" title="${esc(m.evidence.detail || '')}">${esc(m.evidence.label)}</span>` : (m.provisional ? '<span class="flag prov" title="Provisional target — not yet backed by a cited study or our own reference swings.">Provisional target</span>' : '')}</div>
           ${proPctText(m) ? `<div class="m-swings" style="color:var(--ink-2)">${esc(proPctText(m))}</div>` : ''}
           ${(m.swing_values && m.swing_values.length > 1) ? `<div class="m-swings">${m.swing_values.length} swings: ${m.swing_values.map(v => esc(String(v))).join(' · ')}${m.spread != null ? ` · spread ±${m.spread}${esc(U.trim())}` : ''}</div>` : ''}
           <button class="why" onclick="toggleInsight(this)"><span>Why it matters · fix</span><span class="toggle-arrow">＋</span></button>${!inRange ? `<button class="drill-link" data-metric="${esc(String(m.key).split('__')[0])}" data-when="${m.value > m.pro_range[1] ? 'high' : 'low'}"></button>` : ''}
           <div class="insight-body">
             <div><h5>What it measures</h5><p>${esc(m.explanation)}</p></div>
             ${m.fix ? `<div class="fix"><h5>Fix</h5><p>${esc(m.fix)}</p></div>` : ''}
+            ${renderEvidence(m)}
           </div>
         </div>
-        <div class="m-val ${st}">${m.value}<small>${esc(U.trim())}</small><span class="dl ${dl}">${deltaSign}${m.delta}${esc(U)} vs avg</span></div>
+        <div class="m-val ${st}">${m.value}<small>${esc(U.trim())}</small><span class="dl ${dl}">${deltaSign}${m.delta}${esc(U)} vs avg</span>${m.uncertainty != null ? `<span class="pm" title="Timing sensitivity: how far this number moves if a swing position (address, top, impact) is detected a typical error early or late. Keypoint noise comes on top.">±${fmtPm(m.uncertainty)}${esc(U)} timing error</span>` : ''}</div>
         <div class="scale ${st}">
           <div class="rail"></div>
           <div class="band" style="left:${losPct}%;width:${Math.max(1, hisPct - losPct)}%"></div>
@@ -1587,6 +1618,28 @@ function renderMetricCard(m) {
         <div class="m-st ${st}"><b>${score}</b>${stWord}</div>
       </div>
     </div>`;
+}
+
+function fmtPm(u) { return u >= 10 ? Math.round(u) : (u >= 1 ? u.toFixed(1) : u.toFixed(2)); }
+
+// The evidence behind a metric: how its target was set, the research behind it, the error bar
+function renderEvidence(m) {
+  const e = m.evidence;
+  if (!e && m.uncertainty == null) return '';
+  const U = fmtUnit(m.unit).trim();
+  const target = e ? ({
+    calibrated: 'Target set from tour pros measured with this same pipeline (GolfDB swings), so any 2D camera bias affects you and them alike.',
+    cited: 'Target range taken directly from the published studies below.',
+    provisional: 'Provisional target: an estimate, or a lab number applied to a phone-video measurement. It counts for less until it is recalibrated.',
+    not_measured: 'Not measured.' })[e.level] : '';
+  const basis = e && e.basis && e.basis.length
+    ? `<ul class="ev-list">${e.basis.map(b => `<li>${esc(b.paper)}<small>${esc(b.type)} · trust: ${esc(b.trust)}</small></li>`).join('')}</ul>`
+    : '<p>No published study behind this metric yet: it is a coaching measure, scored against tour pros.</p>';
+  return `<div class="ev"><h5>The evidence</h5>
+    ${e ? `<p>${esc(target)}${e.detail ? ` <span style="color:var(--ink-3)">(${esc(e.detail)})</span>` : ''}</p>` : ''}
+    ${e ? basis : ''}
+    ${m.uncertainty != null ? `<p style="margin-top:8px">Error bar ±${fmtPm(m.uncertainty)}${esc(U)}: how far this number moves if a swing position is detected a typical error early or late (impact ±37 ms, top ±83 ms, address ±290 ms, measured against GolfDB's hand labels). Keypoint noise and 2D camera effects come on top.</p>` : ''}
+  </div>`;
 }
 
 // Units: a degree sign for angles, symbols tight (:1, ×, %), a space before word units
@@ -1896,7 +1949,7 @@ const DRILLS = { data: null, figs: [], filter: 'all', metric: null, when: null, 
 // ============================================================
 const RESULTS = { videos: [], kind: 'full', sport: 'golf' };
 
-function renderConsistency(c) {
+function renderConsistency(c, data = {}) {
   if (!c || !c.metrics || !c.metrics.length) return '';
   const n = (c.swings || []).reduce((a, b) => a + b, 0);
   const rows = c.metrics.map(r => {
@@ -1918,7 +1971,83 @@ function renderConsistency(c) {
         <div class="cons-score"><b>${c.score != null ? c.score : '—'}</b><span>repeatability / 100</span></div>
         <div>${rows}<p class="cons-note">${esc(c.note || '')} Bar = how much the metric varied between your swings; green tick = the pros' swing-to-swing spread.</p></div>
       </div>
+      ${renderFixFirst(c.fix_first, data.ball_links)}
+      ${renderSessionLinks(data.ball_links)}
+      ${renderVariationByPhase(data.variation_by_phase)}
     </div>`;
+}
+
+// Which variation matters: spread vs pros crossed with what goes with the ball
+function renderFixFirst(rows, links) {
+  if (!rows || !rows.length) return '';
+  const word = { fix_first: 'Fix first', varies_no_link: 'Varies', steady: 'Steady' };
+  const shown = rows.filter(r => r.verdict !== 'steady');
+  const steady = rows.filter(r => r.verdict === 'steady');
+  const line = r => {
+    const l = r.link;
+    const eff = l ? (l.what === 'start'
+      ? ` One spread's worth more moves your start line ${Math.abs(l.per_sd_deg).toFixed(1)}° ${l.per_sd_deg > 0 ? 'right' : 'left'} (r = ${l.r.toFixed(2)}).`
+      : ` One spread's worth more changes your launch ${Math.abs(l.per_sd_deg).toFixed(1)}° (r = ${l.r.toFixed(2)}).`) : '';
+    return `<div class="ff-row"><span class="ff-tag ${esc(r.verdict)}">${word[r.verdict]}</span>
+      <p><b>${esc(r.label)}</b>${r.ratio != null ? ` · ${r.ratio.toFixed(1)}× the pros' spread` : ''}<small>${esc(r.why)}.${esc(eff)}</small></p></div>`;
+  };
+  return `<div class="cons-sub"><h5>What to work on for consistency</h5>
+    ${shown.map(line).join('')}
+    ${steady.length ? `<div class="ff-row"><span class="ff-tag steady">Steady</span><p>${steady.map(r => esc(r.label)).join(' · ')}<small>as repeatable as tour pros: leave these alone.</small></p></div>` : ''}
+    <p class="cons-note">${links ? '"Fix first" = varies more than tour pros <i>and</i> goes with where your ball starts or launches in this video.' : 'Film down the line in slow motion with the ball in frame (5+ swings) to see which of these actually moves your ball.'}</p>
+  </div>`;
+}
+
+function linkRows(links) {
+  return links.map(l => {
+    const U = fmtUnit(l.unit || ''), sd = l.metric_sd, d = l.per_sd_deg;
+    const eff = l.what === 'start'
+      ? `your ball starts <b>${Math.abs(d).toFixed(1)}° further ${d > 0 ? 'right' : 'left'}</b>`
+      : `it launches <b>${Math.abs(d).toFixed(1)}° ${d > 0 ? 'higher' : 'lower'}</b>`;
+    const xs = l.points.map(p => p[0]), ys = l.points.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, -1), y1 = Math.max(...ys, 1);
+    const X = v => 6 + (v - x0) / ((x1 - x0) || 1) * 138, Y = v => 58 - (v - y0) / ((y1 - y0) || 1) * 52;
+    const mx = xs.reduce((a, c) => a + c, 0) / xs.length, my = ys.reduce((a, c) => a + c, 0) / ys.length;
+    const k = d / (sd || 1);
+    const word = l.strength || (Math.abs(l.r) >= 0.5 ? 'strong' : 'moderate');
+    return `<div class="link-row">
+      <p>When your <b>${esc(l.label)}</b> is ${sd.toFixed(1)}${esc(U)} higher, ${eff}.<small>${l.n} swings${l.p != null ? ` · p ${l.p < 0.001 ? '< 0.001' : '= ' + l.p}` : ''}</small></p>
+      <svg viewBox="0 0 150 64" role="img" aria-label="each dot is one swing"><line class="ax" x1="0" x2="150" y1="${Y(0)}" y2="${Y(0)}"/>
+        <line x1="${X(x0)}" y1="${Y(my + k * (x0 - mx))}" x2="${X(x1)}" y2="${Y(my + k * (x1 - mx))}"/>
+        ${l.points.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.2"/>`).join('')}</svg>
+      <div class="ef">${l.r > 0 ? '+' : ''}${l.r.toFixed(2)}<small>${esc(word)}</small></div></div>`;
+  }).join('');
+}
+
+function renderSessionLinks(b) {
+  if (!b || !b.links) return '';
+  const links = b.links.filter(l => l.strength !== 'none').slice(0, 4);
+  return `<div class="cons-sub"><h5>What moves your ball in this video · ${b.swings} swings tracked${b.start_spread != null ? ` · start lines spread ±${b.start_spread}°` : ''}</h5>
+    ${links.length ? linkRows(links) : '<p class="cons-note">No measurement lines up with your start line or launch in these swings (every |r| under 0.4).</p>'}
+    <p class="cons-note">${esc(b.note)}</p></div>`;
+}
+
+// Where in the swing your variation lives: spread across swings at address, top, impact
+function renderVariationByPhase(list) {
+  if (!list || !list.length) return '';
+  return list.map(v => {
+    const cards = v.features.map(f => {
+      const vals = v.phases.map(p => f.spread[p.key]);
+      const max = Math.max(...vals.filter(x => x != null), 1);
+      const X = i => 18 + i * 62, Y = x => 60 - (x / max) * 44;
+      const pts = vals.map((x, i) => x == null ? null : [X(i), Y(x)]).filter(Boolean);
+      const cls = f.converges === true ? 'conv' : (f.converges === false ? 'div' : '');
+      const tag = f.converges === true ? 'narrows by impact' : (f.converges === false ? "doesn't narrow" : '');
+      return `<div class="vbp-card ${cls}"><b>${esc(f.label)}<small>${tag}</small></b>
+        <svg viewBox="0 0 160 76" role="img" aria-label="${esc(f.label)} spread at address, top and impact">
+          <polyline points="${pts.map(p => p.join(',')).join(' ')}"/>
+          ${vals.map((x, i) => x == null ? '' : `<circle cx="${X(i)}" cy="${Y(x)}" r="3.5"/><text class="v" x="${X(i)}" y="${Y(x) - 7}" text-anchor="middle">±${x}</text>`).join('')}
+          ${v.phases.map((p, i) => `<text x="${X(i)}" y="74" text-anchor="middle">${esc(p.label)}</text>`).join('')}
+        </svg></div>`;
+    }).join('');
+    return `<div class="cons-sub"><h5>Where your variation lives${list.length > 1 ? ' · ' + esc(v.view_label) : ''} · spread across ${v.swings} swings (positions in % torso, spine tilt in °)</h5>
+      <div class="vbp">${cards}</div><p class="cons-note">${esc(v.note)}</p></div>`;
+  }).join('');
 }
 
 function selectSwing(vi, si, btn) {

@@ -90,6 +90,108 @@ def _wrists(f):
     return _mid(f, "left_wrist", "right_wrist")
 
 
+def putt_hand_track(frames):
+    """Hand position per frame for putting, (n, 2) with NaN where unknown. Both hands hold the
+    grip, so the wrists should sit close together. Face-on, one wrist often disappears against
+    the body and the pose model leaves it stuck near the hip, with a lower confidence, while the
+    hands move. When the two wrists are more than a quarter of a torso apart, trust the more
+    confident one; if their confidences are close, the one nearest where the hands just were."""
+    out = np.full((len(frames), 2), np.nan)
+    prev = None
+    for i, f in enumerate(frames):
+        w = _wrists(f)
+        if w is None:
+            continue
+        l, r = f.keypoints[KP["left_wrist"]], f.keypoints[KP["right_wrist"]]
+        if np.linalg.norm(l[:2] - r[:2]) > 0.25 * _torso(f):
+            if abs(l[2] - r[2]) >= 0.1 or prev is None:
+                w = (l if l[2] >= r[2] else r)[:2]
+            else:
+                w = min((l[:2], r[:2]), key=lambda q: float(np.linalg.norm(q - prev)))
+        out[i] = w
+        prev = out[i]
+    return out
+
+
+def putt_stroke_speed(frames, window=3, edge_s=0.3, parts=False):
+    """Horizontal hand speed (px/frame, hands relative to the hips) that only counts while the
+    golfer is set up over the ball: head well above the hips and hands near hip height. Bending
+    down to put a new ball down moves the hands far more than a putt does, so without this gate
+    the 'fastest hand movement' in a practice clip is the ball being placed, not the stroke.
+    Frames within edge_s of an unsettled frame read 0 as well (the start and end of a bend)."""
+    n = len(frames)
+    hands = putt_hand_track(frames)
+    x = np.full(n, np.nan)
+    settled = np.zeros(n, bool)
+    for i, f in enumerate(frames):
+        if not _ok(f, ["nose", "left_hip", "right_hip", "left_shoulder", "right_shoulder"]):
+            continue
+        w = hands[i]
+        if np.isnan(w[0]):
+            continue
+        hip = _mid(f, "left_hip", "right_hip")
+        t = _torso(f)
+        x[i] = w[0] - hip[0]
+        settled[i] = (hip[1] - kp(f, "nose")[1]) > 0.7 * t and (w[1] - hip[1]) < 0.6 * t
+    if n >= 2 and frames[-1].timestamp_ms > frames[0].timestamp_ms:
+        fps = (n - 1) * 1000.0 / (frames[-1].timestamp_ms - frames[0].timestamp_ms)
+    else:
+        fps = 30.0
+    e = max(1, int(round(edge_s * fps)))
+    ok = settled.copy()
+    for i in np.where(~settled)[0]:
+        ok[max(0, i - e):i + e + 1] = False
+    v = np.zeros(n)
+    for i in range(window, n - window):
+        a, b = x[i - window], x[i + window]
+        if ok[i - window:i + window + 1].all() and not (np.isnan(a) or np.isnan(b)):
+            v[i] = abs(b - a) / (2 * window)
+    return (v, ok, x) if parts else v
+
+
+def putt_setups(frames, min_s=1.2):
+    """[(start, end)] frame ranges where the golfer stands set up over the ball for at least
+    min_s seconds. In a practice clip each one normally holds one putt: set up, putt, then
+    bend down for the next ball (which ends the stretch)."""
+    _, ok, _ = putt_stroke_speed(frames, parts=True)
+    n = len(frames)
+    if n < 2 or frames[-1].timestamp_ms <= frames[0].timestamp_ms:
+        return []
+    fps = (n - 1) * 1000.0 / (frames[-1].timestamp_ms - frames[0].timestamp_ms)
+    edges = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
+    return [(int(a), int(b) - 1) for a, b in zip(edges[::2], edges[1::2]) if (b - a) >= min_s * fps]
+
+
+def _pivots(x, tol):
+    """Turning points of a noisy 1D signal (zig-zag with hysteresis tol): index 0, every
+    extreme the signal then reverses from by more than tol, and the last extreme."""
+    n = len(x)
+    if n < 3:
+        return []
+    piv, d, hi, lo, ext = [0], 0, 0, 0, 0
+    for i in range(1, n):
+        if d == 0:
+            hi = i if x[i] > x[hi] else hi
+            lo = i if x[i] < x[lo] else lo
+            if x[hi] - x[lo] > tol:
+                first, ext, d = (lo, hi, 1) if hi > lo else (hi, lo, -1)
+                if first > 0:
+                    piv.append(first)
+        elif d == 1:
+            if x[i] > x[ext]:
+                ext = i
+            elif x[ext] - x[i] > tol:
+                piv.append(ext); ext, d = i, -1
+        else:
+            if x[i] < x[ext]:
+                ext = i
+            elif x[i] - x[ext] > tol:
+                piv.append(ext); ext, d = i, 1
+    if d != 0 and ext != piv[-1]:
+        piv.append(ext)
+    return piv
+
+
 # Shoulder-to-ankle ÷ shoulder-to-hip for an adult in golf posture (anthropometric
 # segment lengths give ~2.7 standing). Only used when the ankles aren't visible.
 BODY_PER_TORSO = 2.7
@@ -232,38 +334,93 @@ class GolfAnalyzer(SportAnalyzer):
     # Anchor on the fastest hand movement (the forward stroke), find the set-up
     # before it, then read the backstroke end, impact and finish from where the
     # hands are relative to their address position.
-    def _putt_phases(self, frames):
+    def _putt_phases(self, frames, strikes_ms=None):
+        """Backstroke, forward stroke and finish from the hands' side-to-side position.
+        Only the part of the clip where the golfer is set up over the ball is used. The
+        hands' path is cut into one-way runs at its turning points; the forward stroke is
+        the longest run near the fastest settled movement (it covers the backstroke and the
+        follow-through, so it is longer than the backstroke before it and than the
+        hands drifting back to the ball after it)."""
         n = len(frames)
         fps = self._fps(frames)
         sec = lambda s: max(1, int(round(s * fps)))
+        speeds, ok, x = putt_stroke_speed(frames, parts=True)
+        if not n or speeds.max() <= 0:
+            return self._putt_phases_fallback(frames)
+        peak = int(np.argmax(speeds))
+        lo, hi = peak, peak                       # the settled stretch around the peak
+        while lo > 0 and ok[lo - 1]:
+            lo -= 1
+        while hi < n - 1 and ok[hi + 1]:
+            hi += 1
+        seg = x[lo:hi + 1].copy()
+        idx = np.arange(len(seg))
+        good = ~np.isnan(seg)
+        if good.sum() < 6:
+            return self._putt_phases_fallback(frames)
+        seg = np.interp(idx, idx[good], seg[good])
+        seg = np.convolve(np.pad(seg, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+        torsos = [_torso(f) for f in frames[lo:hi + 1] if _ok(f, ["left_shoulder", "right_shoulder", "left_hip", "right_hip"])]
+        tol = 0.04 * float(np.median(torsos)) if torsos else 8.0
+        piv = _pivots(seg, tol)
+        if len(piv) < 2:
+            return self._putt_phases_fallback(frames)
+        amp = lambda j: abs(seg[piv[j + 1]] - seg[piv[j]])
+        # a stroke = a clear move away from the set-up (backstroke) followed by a move back
+        # through that starting point and past it (forward stroke + follow-through)
+        def impact_of(f):                         # hands back through where the backstroke began
+            t0, t1 = piv[f], piv[f + 1]
+            r = seg[piv[f - 1]] if f >= 1 else seg[max(0, t0 - sec(0.6))]
+            sg = np.sign(seg[t0] - r) or 1.0
+            return lo + next((i for i in range(t0 + 1, t1 + 1) if (seg[i] - r) * sg <= 0), (t0 + t1) // 2)
+
+        # candidates: a clear backstroke, then a forward stroke back through the starting point.
+        # Waggles and practice strokes look like that too. A stroke with the strike click at its
+        # impact (when the video has sound) wins; otherwise the biggest forward stroke that
+        # starts from a still set-up (hands steady for 0.3 s, not still settling after
+        # standing up over the ball).
+        cands, calm = [], set()
+        for j in range(len(piv) - 2):
+            start = seg[piv[j]]
+            back = seg[piv[j + 1]] - start
+            through = seg[piv[j + 2]] - start
+            if amp(j) > 2 * tol and back * through < 0 and abs(through) > tol:
+                cands.append(j + 1)
+                p0 = piv[j]
+                if p0 >= sec(0.3) and np.ptp(seg[p0 - sec(0.3):p0 + 1]) < 3 * tol:
+                    calm.add(j + 1)
+        heard = [f for f in cands if strikes_ms and
+                 min(abs(c - frames[impact_of(f)].timestamp_ms) for c in strikes_ms) <= 350]
+        pool = heard or [f for f in cands if f in calm] or cands
+        fwd = max(pool, key=amp) if pool else None
+        if fwd is None:                           # no clean back-and-through: longest run near the peak
+            k = max(0, min(len(piv) - 2, int(np.searchsorted(piv, peak - lo, side="right")) - 1))
+            fwd = max((j for j in (k - 1, k, k + 1) if 0 <= j <= len(piv) - 2), key=amp)
+        top, fin = lo + piv[fwd], lo + piv[fwd + 1]
+        # address = the moment the backstroke starts: the last frame before the top where the
+        # hands are still at their starting level (the stillest-frame rule used for full swings
+        # lands on noise when the hands barely move)
+        if fwd >= 1:
+            p0, ref0 = piv[fwd - 1], seg[piv[fwd - 1]]
+            near = max(0.15 * abs(seg[top - lo] - ref0), tol / 2)
+            addr = lo + max(i for i in range(p0, top - lo) if abs(seg[i] - ref0) <= near) if top - lo > p0 else lo + p0
+        else:
+            addr = max(lo, top - sec(0.6))
+        imp = impact_of(fwd)
+        return [Phase("address", addr, 0.8), Phase("top_of_backswing", top, 0.75),
+                Phase("impact", imp, 0.7), Phase("finish", fin, 0.7)]
+
+    def _putt_phases_fallback(self, frames):
+        """Never set up over the ball long enough to read a stroke: rough phases from the
+        fastest hand movement (low confidence)."""
+        n = len(frames)
+        sec = lambda s: max(1, int(round(s * self._fps(frames))))
         speeds = wrist_velocity(frames)
         peak = int(np.argmax(speeds)) if n else 0
         a0, a1 = max(0, peak - sec(3.0)), max(1, peak - sec(0.4))
         addr = find_stillest_frame(frames, a0, a1) if a1 > a0 else 0
-        w0 = _wrists(frames[addr]) if addr < n else None
-        if w0 is None:
-            return [Phase("address", addr, 0.5), Phase("top_of_backswing", peak, 0.3),
-                    Phase("impact", peak, 0.3), Phase("finish", min(n - 1, peak + sec(0.5)), 0.3)]
-        dx = [(_wrists(f)[0] - w0[0]) if _wrists(f) is not None else None for f in frames]
-        # end of backstroke: hands furthest from address before the forward stroke
-        top, best = addr, 0.0
-        for i in range(addr, peak + 1):
-            if dx[i] is not None and abs(dx[i]) > best:
-                top, best = i, abs(dx[i])
-        back_sign = np.sign(dx[top]) if dx[top] else 1.0
-        # impact: hands pass back through their address position
-        imp = peak
-        for i in range(top + 1, min(n, top + sec(1.0))):
-            if dx[i] is not None and dx[i] * back_sign <= 0:
-                imp = i
-                break
-        # finish: hands furthest through, within 1.2 s
-        fin, best = imp, 0.0
-        for i in range(imp, min(n, imp + sec(1.2))):
-            if dx[i] is not None and -dx[i] * back_sign > best:
-                fin, best = i, -dx[i] * back_sign
-        return [Phase("address", addr, 0.8), Phase("top_of_backswing", top, 0.75),
-                Phase("impact", imp, 0.7), Phase("finish", fin, 0.7)]
+        return [Phase("address", addr, 0.4), Phase("top_of_backswing", max(addr, peak - sec(0.3)), 0.3),
+                Phase("impact", peak, 0.3), Phase("finish", min(n - 1, peak + sec(0.5)), 0.3)]
 
     def _putt_metrics(self, frames, phases, ref, goal, view):
         metrics = []
@@ -276,7 +433,7 @@ class GolfAnalyzer(SportAnalyzer):
             return metrics
         torso = _torso(addr)
         fps = self._fps(frames)
-        take_i = self.find_takeaway(frames, addr_i, top_i, tol_frac=0.03)
+        take_i = addr_i      # the putt phase finder puts address at the start of the backstroke
         win = range(take_i, min(len(frames), imp_i + max(1, int(0.25 * fps)) + 1))
 
         # Tempo: backstroke time ÷ forward-stroke time
@@ -296,9 +453,11 @@ class GolfAnalyzer(SportAnalyzer):
                     "Your putting tempo is in the target range.")))
 
         # Stroke length: through ÷ back (face-on only: the stroke runs across the frame)
-        w0 = _wrists(addr)
+        hands = putt_hand_track(frames)
+        hand = lambda i: None if i is None or i >= len(frames) or np.isnan(hands[i][0]) else hands[i]
+        w0 = hand(addr_i)
         if view == FACE_ON and w0 is not None and fin_i is not None:
-            wt, wf = _wrists(frames[top_i]), _wrists(frames[fin_i])
+            wt, wf = hand(top_i), hand(fin_i)
             if wt is not None and wf is not None and abs(wt[0] - w0[0]) > 0.02 * torso:
                 ratio = abs(wf[0] - w0[0]) / abs(wt[0] - w0[0])
                 add(self._metric(ref, "stroke_ratio", goal, FACE_ON, label=METRIC_LABELS["stroke_ratio"],
@@ -318,6 +477,8 @@ class GolfAnalyzer(SportAnalyzer):
             if base is None:
                 return None
             vals = [float(np.linalg.norm(pt(frames[i]) - base)) for i in win if pt(frames[i]) is not None]
+            if len(vals) >= 5:     # keypoints jitter a few pixels; a 5-frame median keeps one bad frame out
+                vals = [float(np.median(vals[max(0, j - 2):j + 3])) for j in range(len(vals))]
             return max(vals) / torso * 100 if vals else None
 
         nose = lambda f: kp(f, "nose")[:2] if _ok(f, ["nose"]) else None
@@ -439,6 +600,39 @@ class GolfAnalyzer(SportAnalyzer):
                 ref["_coaching_cues"] = club_ref.get("coaching_cues", {})
                 ref["_club_file"] = path.name
         return ref
+
+    # ── Error bars: timing sensitivity ──────────────────────────────────────
+    # Median error of each swing position against GolfDB's hand labels (calibration run 1,
+    # 100 pro swings, AUDIT.md). Finish isn't used by full-swing metrics but is shifted too.
+    PHASE_ERR_MS = {"address": 290, "top_of_backswing": 83, "impact": 37, "finish": 290}
+
+    def timing_uncertainty(self, frames, phases, metrics, kwargs):
+        """Set m.uncertainty = the largest change in each metric when one swing position is moved
+        its typical detection error early or late. This is timing sensitivity only: keypoint
+        noise and 2D camera effects come on top. Putts: their timing isn't validated yet, so none."""
+        if kwargs.get("club") == "putter" or not metrics:
+            return
+        fps = self._fps(frames)
+        base = {m.key: float(m.value) for m in metrics}
+        worst = {k: 0.0 for k in base}
+        n = len(frames)
+        for i, p in enumerate(phases):
+            err = self.PHASE_ERR_MS.get(p.name)
+            if not err:
+                continue
+            d = max(1, int(round(err * fps / 1000)))
+            for sgn in (-1, 1):
+                j = min(n - 1, max(0, p.frame_idx + sgn * d))
+                moved = list(phases)
+                moved[i] = Phase(p.name, j, p.confidence)
+                idx = [q.frame_idx for q in moved]
+                if idx != sorted(idx):
+                    continue          # the shift would put positions out of order
+                for m in self.compute_metrics(frames, moved, **kwargs):
+                    if m.key in base:
+                        worst[m.key] = max(worst[m.key], abs(float(m.value) - base[m.key]))
+        for m in metrics:
+            m.uncertainty = round(worst[m.key], 2)
 
     # ── Context: resolve the camera view ────────────────────────────────────
     def prepare_context(self, frames, phases, ctx):

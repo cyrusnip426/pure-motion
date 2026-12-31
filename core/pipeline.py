@@ -84,7 +84,7 @@ def run_pipeline(path, sport, club=None, goal=None, view=None, capture_fps=None,
     say(0.05, "Extracting pose keypoints with YOLOv8…")
     if frames is None:
         frames = load_poses(path, cache_dir, by_content=cache_by_content,
-                            two_pass=(sport == "golf"), club=club, say=say)
+                            two_pass=(sport == "golf" and club != "putter"), club=club, say=say)
     total = len(frames)
     analyzer = importlib.import_module(SPORT_MODULES[sport]).ANALYZER
 
@@ -119,7 +119,12 @@ def run_pipeline(path, sport, club=None, goal=None, view=None, capture_fps=None,
     swings = []
     if sport == "golf":
         from core.multiswing import find_swings_segmented, analyse_swings
-        swings = find_swings_segmented(frames, analyzer, club)
+        strikes = None
+        if club == "putter" and path:
+            # sounds from the audio track: a putt with a click at impact beats a practice stroke
+            from core.ball_tracker import audio_impacts
+            strikes = [t * 1000 / time["factor"] for t in audio_impacts(path, rel=15)] or None
+        swings = find_swings_segmented(frames, analyzer, club, strikes)
     result = None
     if len(swings) >= 1:
         say(0.65, f"Found {len(swings)} swings — measuring each one…")
